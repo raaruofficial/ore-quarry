@@ -1,0 +1,73 @@
+{
+  "channels": [
+    {
+      "floor": "exact totals render in the DOM HUD and the DOM facts board at native resolution at every tier",
+      "kind": "data",
+      "name": "per-tile-totals"
+    },
+    {
+      "floor": "the winning tile is named in the DOM HUD/facts board and lit in-scene at every tier",
+      "kind": "data",
+      "name": "winner-identity"
+    },
+    {
+      "kind": "data",
+      "name": "stack-height"
+    },
+    {
+      "floor": "impostor merging preserves rig count and aggregate deployed size; per-miner identity stays reachable via the tool layer (tile/miner inspection)",
+      "kind": "data",
+      "name": "rig-presence"
+    },
+    {
+      "floor": "density may thin only while tile heat colour and the HUD total carry the same deployed value",
+      "kind": "data",
+      "name": "ember-density"
+    },
+    {
+      "kind": "decoration",
+      "name": "scene-resolution"
+    },
+    {
+      "kind": "decoration",
+      "name": "geyser-particles"
+    },
+    {
+      "kind": "decoration",
+      "name": "bloom"
+    },
+    {
+      "kind": "decoration",
+      "name": "camera-motion"
+    },
+    {
+      "kind": "decoration",
+      "name": "pit-scenery"
+    }
+  ],
+  "frameworkVersion": "1.0.0",
+  "levers": [
+    {
+      "lever": "render-scale",
+      "sheds": [
+        "scene-resolution",
+        "pit-scenery",
+        "stack-height"
+      ]
+    },
+    {
+      "lever": "particle-fraction",
+      "sheds": [
+        "ember-density",
+        "geyser-particles"
+      ]
+    },
+    {
+      "lever": "post-toggle",
+      "sheds": [
+        "bloom"
+      ]
+    }
+  ],
+  "title": "ore-quarry"
+}
