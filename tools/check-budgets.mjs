@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // check-budgets.mjs — Seeker Platform Framework CI budget gate.
 //
-// Two checks, both honest about what they can and cannot see:
+// Four checks, all honest about what they can and cannot see:
 //
 //  1. SOURCE SCAN — no external asset loads anywhere under src/. The
 //     framework's hard rule is procedural/emissive imagery generated
@@ -10,6 +10,16 @@
 //  2. DIST SIZE — the built output must fit the framework's transfer
 //     envelope (defaults below; a title may tune them in one place).
 //     These are download/parse budgets, NOT the runtime budgets.
+//  3. FACTS FLOOR (holes G-6 / C-5) — the title's facts-floor manifest
+//     (src/facts-floor.manifest.json) must exist, validate, pin this
+//     framework version, and wire every governor lever only to channels
+//     it may shed; framework sources are also scanned for DATA channel
+//     names, so a lever cannot reach a protected channel by stealth.
+//  4. VERSION STAMP (hole X-3) — the framework version is stamped into
+//     the built artifact (dist/framework-version.json) and verified,
+//     and the artifact's hash is printed: if the gate cannot name the
+//     shipped artifact's hash, it has not run (hole C-3). A pin on the
+//     known-bad registry fails the build.
 //
 // What this script deliberately does NOT claim: draw calls, visible
 // triangles, GPU/CPU frame time, scene memory and JS heap are RUNTIME
@@ -21,9 +31,12 @@
 //
 // Exit 0 = pass, 1 = violation.
 
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseFactsFloor, validateFactsFloor, validateLeverWiring, CHANNEL_KINDS } from '../src/platform/facts-floor.js';
+import { FRAMEWORK_VERSION, frameworkStamp, isKnownBad } from '../src/platform/version.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -82,7 +95,8 @@ if (failures === 0) ok(`no external URLs in ${scanned} source file(s) — proced
 // --- 2. dist size ----------------------------------------------------------
 console.log('[budget-gate] checking dist/ against the transfer envelope…');
 const distDir = join(root, 'dist');
-if (!existsSync(distDir)) {
+let distPresent = existsSync(distDir);
+if (!distPresent) {
   console.log('  warn  dist/ not found — run `npm run build` first; size gate skipped (source scan still enforced)');
 } else {
   let total = 0;
@@ -97,6 +111,83 @@ if (!existsSync(distDir)) {
     fail(`dist/ total ${mib(total)} — over the ${mib(MAX_DIST_TOTAL_BYTES)} transfer envelope`);
   }
   if (failures === 0) ok(`dist/ total ${mib(total)} within the ${mib(MAX_DIST_TOTAL_BYTES)} envelope`);
+}
+
+// --- 3. facts floor (G-6 / C-5) ---------------------------------------------
+console.log('[budget-gate] validating the facts-floor manifest…');
+const manifestPath = join(srcDir, 'facts-floor.manifest.json');
+if (!existsSync(manifestPath)) {
+  fail('src/facts-floor.manifest.json is MISSING — a title may not ship without declaring which channels are DATA and which are DECORATION (G-6)');
+} else {
+  let manifest = null;
+  try {
+    manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  } catch (err) {
+    fail('src/facts-floor.manifest.json does not parse: ' + err.message);
+  }
+  if (manifest) {
+    for (const err of validateFactsFloor(manifest)) fail('facts-floor: ' + err);
+    if (manifest.frameworkVersion && manifest.frameworkVersion !== FRAMEWORK_VERSION) {
+      fail(`facts-floor manifest pins framework ${manifest.frameworkVersion} but the framework in this tree is ${FRAMEWORK_VERSION} (X-3 pin mismatch)`);
+    }
+    let floor = null;
+    try { floor = parseFactsFloor(manifest); } catch { /* errors already reported */ }
+    if (floor) {
+      for (const violation of validateLeverWiring(floor)) fail('facts-floor: ' + violation);
+      // Stealth scan: a DATA channel's name must not appear as a string
+      // in the governor's or platform's own sources — levers reach
+      // channels only through the manifest's declared wiring.
+      const dataNames = [...floor.channels.values()]
+        .filter((ch) => ch.kind === CHANNEL_KINDS.DATA)
+        .map((ch) => ch.name);
+      const frameworkSources = [
+        join(root, 'src', 'governor', 'governor.js'),
+        ...walk(join(root, 'src', 'platform')).filter((f) => f.endsWith('.js')),
+      ];
+      for (const file of frameworkSources) {
+        const text = readFileSync(file, 'utf8');
+        for (const name of dataNames) {
+          if (text.includes(`'${name}'`) || text.includes(`"${name}"`)) {
+            fail(`${relative(root, file)} references DATA channel "${name}" directly — governor levers may only touch channels declared in the manifest`);
+          }
+        }
+      }
+      if (failures === 0) ok(`facts floor holds: ${floor.channels.size} channels declared, every lever wired to sheddable channels only`);
+    }
+  }
+}
+
+// --- 4. version stamp + artifact hash (X-3 / C-3) -----------------------------
+console.log('[budget-gate] framework version stamp…');
+if (isKnownBad(FRAMEWORK_VERSION)) {
+  fail(`framework ${FRAMEWORK_VERSION} is on the KNOWN-BAD registry (src/platform/version.js) — move the pin before shipping`);
+}
+if (distPresent) {
+  const stamp = frameworkStamp();
+  const stampPath = join(distDir, 'framework-version.json');
+  if (existsSync(stampPath)) {
+    try {
+      const existing = JSON.parse(readFileSync(stampPath, 'utf8'));
+      if (existing.version !== stamp.version) {
+        fail(`dist/framework-version.json stamps framework ${existing.version} but this tree is ${stamp.version} — stale artifact, rebuild`);
+      }
+    } catch {
+      fail('dist/framework-version.json exists but does not parse — rebuild the artifact');
+    }
+  } else {
+    writeFileSync(stampPath, JSON.stringify(stamp, null, 2) + '\n');
+  }
+  // The shipped artifact's hash: sha256 over (path, size, content) of
+  // every dist file, the stamp included. Printed so a field report and
+  // a gate run can be compared byte-for-byte.
+  const hash = createHash('sha256');
+  for (const file of walk(distDir).sort()) {
+    hash.update(relative(distDir, file));
+    hash.update(readFileSync(file));
+  }
+  console.log(`  ok    framework ${stamp.version} stamped; artifact sha256 ${hash.digest('hex')}`);
+} else {
+  console.log(`  warn  framework ${FRAMEWORK_VERSION} — no dist/ to stamp (build first)`);
 }
 
 // --- runtime reminders (never measured here) --------------------------------

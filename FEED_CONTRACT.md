@@ -33,12 +33,22 @@ Every event is one JSON object:
 - `t` — event time, milliseconds since epoch. Live form: wall clock.
   Replay form: the recording's own clock (see Replay form).
 - `seq` — strictly increasing sequence number within a round, starting at 0.
-  Consumers apply events in `seq` order and may drop duplicates by
-  `(round, seq)`.
+  Consumers **must** apply events idempotently and **must** dedupe on
+  `(round, seq)` (framework hole L-1: "may" licensed double-counted
+  totals). In framework titles the dedupe lives in the framework's feed
+  layer, not in each consumer, so no consumer can opt out by accident.
+  Settlement-class events (`round_close`, `motherlode`) additionally
+  pass the framework's stream barrier: they are not applied until
+  `seq` is contiguous for the round, or the barrier's bounded wait
+  expires and the settlement is flagged degraded (hole L-2).
 
 Amounts are integers in the smallest unit named by the field (`lamports`
 for SOL, `ore_atomic` for ORE, where 1 ORE = 1e11 atomic). No floats for
-money, ever.
+money, ever. **Numeric envelope (hole X-7):** every amount must be a
+safe integer (≤ 2^53 − 1) in its named unit; adapters must reject — or
+carry as string/BigInt — anything above the envelope, and consumers
+must never do float arithmetic on money fields. The framework's
+validation layer enforces this at the feed boundary.
 
 ## Event kinds
 

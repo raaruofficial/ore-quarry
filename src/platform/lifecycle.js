@@ -36,33 +36,65 @@ export function prefersReducedMotion(env = {}) {
 
 // Wires visibilitychange → onPause / onResume. The adopter's render loop
 // checks `paused` (or stops itself inside onPause).
+//
+// HOLE ANSWERED: L-7 — visibility flapping. A notification-shade pull,
+// a permission prompt, a wallet sheet: each fires hidden→visible, and a
+// naive handler pauses, tears down, and bursts a resume on every flap —
+// hitching at the exact moment a dApp most needs to look solid. So the
+// pause is DEBOUNCED: a hidden period shorter than debounceMs (default
+// 1500) never reaches onPause at all — the render loop's own rAF simply
+// doesn't fire while hidden, which costs nothing. Only a real
+// backgrounding pauses. Resume is immediate and allocation-free.
 export function createLifecycle(options = {}) {
+  const debounceMs = options.debounceMs ?? 1500;
+  const setTimer = options.setTimeout ?? ((fn, ms) => setTimeout(fn, ms));
+  const clearTimer = options.clearTimeout ?? ((id) => clearTimeout(id));
+  const doc = options.document ?? (typeof document !== 'undefined' ? document : null);
   let paused = false;
   let listening = false;
+  let pendingPause = null;
+
+  function cancelPendingPause() {
+    if (pendingPause != null) { clearTimer(pendingPause); pendingPause = null; }
+  }
 
   function onVisibilityChange() {
-    if (typeof document === 'undefined') return;
-    if (document.hidden && !paused) {
-      paused = true;
-      if (typeof options.onPause === 'function') options.onPause();
-    } else if (!document.hidden && paused) {
-      paused = false;
-      if (typeof options.onResume === 'function') options.onResume();
+    if (!doc) return;
+    if (doc.hidden && !paused) {
+      if (debounceMs <= 0) {
+        paused = true;
+        if (typeof options.onPause === 'function') options.onPause();
+      } else if (pendingPause == null) {
+        pendingPause = setTimer(() => {
+          pendingPause = null;
+          if (doc.hidden && !paused) {
+            paused = true;
+            if (typeof options.onPause === 'function') options.onPause();
+          }
+        }, debounceMs);
+      }
+    } else if (!doc.hidden) {
+      cancelPendingPause(); // a flap: nothing ever paused, nothing resumes
+      if (paused) {
+        paused = false;
+        if (typeof options.onResume === 'function') options.onResume();
+      }
     }
   }
 
   return {
     start() {
-      if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
-        document.addEventListener('visibilitychange', onVisibilityChange);
+      if (doc && typeof doc.addEventListener === 'function') {
+        doc.addEventListener('visibilitychange', onVisibilityChange);
         listening = true;
-        paused = !!document.hidden;
+        paused = !!doc.hidden;
       }
       return this;
     },
     stop() {
-      if (listening && typeof document.removeEventListener === 'function') {
-        document.removeEventListener('visibilitychange', onVisibilityChange);
+      cancelPendingPause();
+      if (listening && typeof doc.removeEventListener === 'function') {
+        doc.removeEventListener('visibilitychange', onVisibilityChange);
       }
       listening = false;
     },
@@ -73,6 +105,61 @@ export function createLifecycle(options = {}) {
     get calm() {
       return prefersReducedMotion(options.env ?? {});
     },
+  };
+}
+
+// HOLE ANSWERED: L-9 — WebView process death is not a visibility event.
+// Android kills WebView renderer processes under memory pressure and
+// the shell reloads the page; in-memory resume state dies with it. The
+// framework's cold-resume contract: the feed layer persists its cursor
+// — { segment, seq, snapshot } — on a throttled cadence, and a cold
+// start re-enters via snapshot + stream, never by accumulating from
+// mid-segment. createCursorStore is that persistence, duck-typed over
+// any { getItem, setItem } storage.
+export function createCursorStore({ storage, key = 'seeker-framework.cursor', throttleMs = 1000, now } = {}) {
+  const store = storage ?? (typeof localStorage !== 'undefined' ? localStorage : null);
+  const clock = typeof now === 'function' ? now : () => Date.now();
+  let lastWrite = -Infinity;
+  let pendingValue = null;
+
+  function write(value) {
+    if (!store) return false;
+    try {
+      store.setItem(key, JSON.stringify(value));
+      lastWrite = clock();
+      pendingValue = null;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  return {
+    // Throttled save: at most one write per throttleMs; the latest
+    // value is kept for flush().
+    save(cursor) {
+      pendingValue = cursor;
+      if (clock() - lastWrite >= throttleMs) return write(cursor);
+      return false;
+    },
+    // Write the pending value now (pause, settle, shutdown).
+    flush() {
+      return pendingValue ? write(pendingValue) : false;
+    },
+    load() {
+      if (!store) return null;
+      try {
+        const raw = store.getItem(key);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    },
+    clear() {
+      pendingValue = null;
+      try { store?.removeItem(key); } catch { /* absence is fine */ }
+    },
+    get supported() { return !!store; },
   };
 }
 

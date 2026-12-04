@@ -11,11 +11,23 @@
 //
 // Run: node tools/platform-smoke.mjs   (exit 0 = all pass)
 
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createGovernor, QUALITY_LEVELS } from '../src/governor/governor.js';
-import { assertLocalSource, createDisposalBag, detectProfile, disposeObject } from '../src/platform/profile.js';
-import { createPowerGuard, LOW_POWER_PROFILE } from '../src/platform/power.js';
-import { createPausableClock, createRebuilder } from '../src/platform/lifecycle.js';
+import { assertLocalSource, createAssetRegistry, createDisposalBag, detectProfile, disposeObject } from '../src/platform/profile.js';
+import { createPowerGuard, LOW_POWER_PROFILE, proxySignalFromGovernor } from '../src/platform/power.js';
+import { createCursorStore, createLifecycle, createPausableClock, createRebuilder } from '../src/platform/lifecycle.js';
 import { createPointerPicker } from '../src/platform/input.js';
+import { consultGovernor, parseFactsFloor, validateFactsFloor, validateLeverWiring } from '../src/platform/facts-floor.js';
+import { createBoardFold, foldEvents, renderFactsBoard } from '../src/platform/facts-board.js';
+import { createGlGuard, probeGlSupport } from '../src/platform/gl-guard.js';
+import { createFeedWatchdog, createStreamBarrier } from '../src/platform/stream-barrier.js';
+import { createStrobeGuard, MAX_FLASHES_PER_SECOND } from '../src/platform/strobe-guard.js';
+import { createValidator } from '../src/platform/validate.js';
+import { FRAMEWORK_VERSION, formatPinRecord, isKnownBad } from '../src/platform/version.js';
+
+const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 let failures = 0;
 function check(name, cond) {
@@ -218,6 +230,362 @@ section('input');
   check('pickNow raycasts immediately for taps', raycasts === 2 && hit.hit === true);
   picker.detach();
   check('detach removes the listener', !listeners.pointermove);
+}
+
+// --- shared doubles for the fix-pass sections ---------------------------------
+function fakeTimers() {
+  const queue = new Map();
+  let nextId = 0;
+  return {
+    setTimeout(fn) { const id = ++nextId; queue.set(id, fn); return id; },
+    clearTimeout(id) { queue.delete(id); },
+    fireAll() { const fns = [...queue.values()]; queue.clear(); for (const fn of fns) fn(); },
+    get pending() { return queue.size; },
+  };
+}
+class FakeEl {
+  constructor(tag) { this.tagName = tag; this.children = []; this.className = ''; this.attrs = {}; this._text = ''; }
+  set textContent(v) { this._text = String(v); this.children = []; }
+  get textContent() { return this._text + this.children.map((c) => c.textContent).join(''); }
+  appendChild(c) { this.children.push(c); return c; }
+  removeChild(c) { const i = this.children.indexOf(c); if (i >= 0) this.children.splice(i, 1); return c; }
+  get firstChild() { return this.children[0] ?? null; }
+  setAttribute(k, v) { this.attrs[k] = String(v); }
+}
+const fakeDocument = { createElement: (t) => new FakeEl(t) };
+
+// --- facts floor (G-6) ---------------------------------------------------------
+section('facts-floor');
+{
+  const manifest = JSON.parse(readFileSync(join(repoRoot, 'src', 'facts-floor.manifest.json'), 'utf8'));
+  check('the shipped manifest validates clean', validateFactsFloor(manifest).length === 0);
+  const floor = parseFactsFloor(manifest);
+  check('the shipped lever wiring respects the floor', validateLeverWiring(floor).length === 0);
+  check('manifest pins the framework version', floor.frameworkVersion === FRAMEWORK_VERSION);
+  check('undeclared channels are protected by default', floor.canShed('particle-fraction', 'never-declared') === false);
+
+  const bad = parseFactsFloor({
+    title: 'bad-title',
+    channels: [
+      { name: 'totals', kind: 'data' }, // no floor representation
+      { name: 'sparkles', kind: 'decoration' },
+    ],
+    levers: [{ lever: 'particle-fraction', sheds: ['totals'] }],
+  });
+  check('a lever shedding a floorless DATA channel is a violation', validateLeverWiring(bad).length === 1);
+  const verdict = consultGovernor(bad, { particleFraction: ['totals'] });
+  check('consultGovernor refuses the same wiring', verdict.ok === false && verdict.violations.length >= 1);
+  const goodVerdict = consultGovernor(floor, {
+    renderScale: ['scene-resolution'], particleFraction: ['ember-density', 'geyser-particles'], post: ['bloom'],
+  });
+  check('consultGovernor accepts the shipped wiring', goodVerdict.ok === true);
+
+  const renderer = { getPixelRatio: () => 1, setPixelRatio: () => {} };
+  const refusing = createGovernor({ factsFloorCheck: () => verdict });
+  let threw = false;
+  try { refusing.attach(renderer, {}); } catch { threw = true; }
+  check('governor attach() refuses a floor-violating ladder', threw);
+  const accepting = createGovernor({ factsFloorCheck: () => goodVerdict });
+  accepting.attach(renderer, {});
+  check('governor attach() accepts a floor-respecting ladder', accepting.tier.level === 0);
+}
+
+// --- governor fix-pass behaviours (G-5, G-9, G-10, P-4) -------------------------
+section('governor-fix-pass');
+{
+  const renderer = { getPixelRatio: () => 1, setPixelRatio: () => {} };
+  const gov = createGovernor({ targetFps: 60, windowMs: 100, dwellDownMs: 0 });
+  gov.attach(renderer, {});
+  gov.setEffectsLocked(true);
+  for (let i = 0; i < 200; i++) gov.tick(50); // sustained bad frames
+  check('effects lock defers step application', gov.tier.level === 0 && gov.state.pendingLevel != null && gov.state.pendingLevel > 0);
+  gov.setEffectsLocked(false);
+  check('unlock applies the pending step at the safe point', gov.tier.level === gov.state.pendingLevel || gov.tier.level > 0);
+
+  const mem = new Map();
+  const storage = {
+    getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => mem.set(k, String(v)),
+    removeItem: (k) => mem.delete(k),
+  };
+  const first = createGovernor({ targetFps: 60, windowMs: 100, dwellDownMs: 0, persistKey: 'fw-tier', storage });
+  first.attach(renderer, {});
+  for (let i = 0; i < 200; i++) first.tick(50);
+  const settled = first.tier.level;
+  check('settled tier persists to storage', settled > 0 && JSON.parse(mem.get('fw-tier')).level === settled);
+  const second = createGovernor({ targetFps: 60, windowMs: 100, dwellDownMs: 0, persistKey: 'fw-tier', storage });
+  check('cold start begins one tier below the persisted stable tier',
+    second.tier.level === Math.min(settled + 1, QUALITY_LEVELS.length - 1));
+
+  const before = gov.tier.level;
+  gov.setTargetFps(30);
+  check('setTargetFps biases the target without resetting the ladder', gov.state.targetFps === 30 && gov.tier.level === before);
+  check('post-off level carries the P-4 emissive lift', QUALITY_LEVELS[QUALITY_LEVELS.length - 1].emissiveLift > 1);
+}
+
+// --- gl-guard + facts board (D-5) ------------------------------------------------
+section('gl-guard + facts-board');
+{
+  const listeners = {};
+  const fakeCanvas = {
+    addEventListener(n, f) { listeners[n] = f; },
+    removeEventListener(n) { delete listeners[n]; },
+  };
+  const reb = createRebuilder({
+    initialState: { total: 0 },
+    apply(state, e) { state.total += e.amount; return state; },
+  });
+  let lostSeen = 0; let restoredSeen = 0;
+  const guard = createGlGuard({
+    canvas: fakeCanvas, fold: reb,
+    onContextLost: () => { lostSeen += 1; },
+    onContextRestored: () => { restoredSeen += 1; },
+  });
+  guard.start();
+  check('guard fold applies while the context lives', guard.fold.ingest({ seq: 0, amount: 5 }) === 'applied' && reb.state.total === 5);
+  guard.simulateLoss();
+  check('context loss is reported and freezes the fold', guard.contextLost === true && lostSeen === 1);
+  check('events during the outage are buffered, not applied',
+    guard.fold.ingest({ seq: 1, amount: 7 }) === 'buffered' && reb.state.total === 5 && guard.fold.bufferedCount === 1);
+  guard.simulateRestore();
+  check('restore flushes the buffer through the fold', reb.state.total === 12 && restoredSeen === 1 && guard.contextLost === false);
+  guard.stop();
+  check('no GL in the environment probes as unsupported', probeGlSupport({ document: null }).supported === false);
+
+  // Facts board from a REAL fixture fold (the Quarry contract, mapped
+  // onto the framework's generic board vocabulary by the test adapter).
+  const fixture = JSON.parse(readFileSync(join(repoRoot, 'fixtures', 'rounds', 'round-ordinary-1.json'), 'utf8'));
+  const toBoard = (e) => {
+    switch (e.kind) {
+      case 'round_open': return { kind: 'segment_open', segment: e.round };
+      case 'deploy': return { kind: 'apply', cell: e.tile, amount: e.amount_lamports, actor: e.miner };
+      case 'round_close': return { kind: 'segment_settle', cell: e.winning_tile, totalAmount: e.total_deployed_lamports, cellAmount: e.winning_tile_lamports, actorCount: e.winner_count };
+      case 'motherlode': return { kind: 'highlight', cell: e.tile, amount: e.amount_ore_atomic, label: 'Motherlode' };
+      default: return null;
+    }
+  };
+  const boardState = foldEvents(fixture.map(toBoard).filter(Boolean));
+  const close = fixture.find((e) => e.kind === 'round_close');
+  check('fixture fold total snaps to the authoritative close total', boardState.total === close.total_deployed_lamports);
+  check('fixture fold names the winner and its tile total',
+    boardState.winner === close.winning_tile && boardState.tiles[close.winning_tile].amount === close.winning_tile_lamports);
+  const container = new FakeEl('div');
+  renderFactsBoard(fakeDocument, container, boardState, { formatAmount: (n) => n + ' lamports' });
+  const text = container.textContent;
+  check('DOM facts board renders round, total and winner with zero GPU',
+    text.includes('Round ' + close.round) && text.includes(close.total_deployed_lamports + ' lamports') && text.includes('Winner: tile ' + close.winning_tile));
+  const fold = createBoardFold({ cells: 25 });
+  fold.apply({ kind: 'apply', cell: 99, amount: 5 });
+  fold.apply({ kind: 'apply', cell: 3, amount: 1.5 });
+  check('board fold refuses out-of-range cells and float money', fold.state.total === 0);
+}
+
+// --- version pinning (X-3) ---------------------------------------------------------
+section('version');
+{
+  check('framework version is a pinned semver string', typeof FRAMEWORK_VERSION === 'string' && /^\d+\.\d+\.\d+$/.test(FRAMEWORK_VERSION));
+  check('current version is not on the known-bad registry', isKnownBad(FRAMEWORK_VERSION) === false);
+  const pin = formatPinRecord({ title: 'some-title', pinnedAt: '2026-12-04', source: 'abc123' });
+  check('pin record names title, framework and version',
+    pin.title === 'some-title' && pin.framework === 'seeker-platform-framework' && pin.version === FRAMEWORK_VERSION);
+}
+
+// --- power proxy mode (P-1) + dwell (P-2) -------------------------------------------
+section('power-proxy');
+{
+  let pressure = 0.95;
+  const proxyGuard = createPowerGuard({ proxy: { read: () => ({ pressure }) } });
+  const res = await proxyGuard.start();
+  check('no Battery API + proxy signals = proxy sensing, reported out loud',
+    res.supported === true && res.sensing === 'proxy' && proxyGuard.sensingMode === 'proxy');
+  check('sustained high pressure engages low-power', proxyGuard.mode === 'low-power');
+  pressure = 0.1;
+  proxyGuard.refresh();
+  check('pressure release restores full mode', proxyGuard.mode === 'full');
+
+  const noneGuard = createPowerGuard({});
+  const noneRes = await noneGuard.start();
+  check('neither API nor proxy reports sensing=none, never silently passes',
+    noneRes.supported === false && noneGuard.sensingMode === 'none');
+
+  const signal = proxySignalFromGovernor({ state: { lastWindowFps: 30, level: 2 } }, { targetFps: 60 });
+  check('governor-derived proxy signal reads high under shortfall + step-downs', signal.read().pressure >= 0.7);
+
+  let t = 0;
+  const flapBattery = {
+    level: 0.9, charging: false,
+    addEventListener() {}, removeEventListener() {},
+  };
+  const dwellGuard = createPowerGuard({ battery: flapBattery, dwellMs: 120000, now: () => t });
+  await dwellGuard.start();
+  flapBattery.charging = true; flapBattery.level = 0.3; // discharging-low wins: still low-power candidate path
+  flapBattery.charging = false; flapBattery.level = 0.3;
+  dwellGuard.refresh();
+  check('dwell holds the mode while the triggering state is young', dwellGuard.mode === 'full');
+  t += 120001;
+  dwellGuard.refresh();
+  check('sustained state lands the flip after the dwell', dwellGuard.mode === 'low-power');
+}
+
+// --- stream barrier (L-2) + feed watchdog (X-4) ---------------------------------------
+section('stream-barrier');
+{
+  const timers = fakeTimers();
+  const delivered = [];
+  const barrier = createStreamBarrier({
+    timeoutMs: 1500, setTimeout: timers.setTimeout, clearTimeout: timers.clearTimeout,
+    onEvent: (event, meta) => delivered.push({ event, meta }),
+  });
+  const ev = (seq, kind, extra = {}) => ({ segment: 's1', seq, kind, ...extra });
+  barrier.ingest(ev(0, 'segment_open'));
+  barrier.ingest(ev(1, 'apply'));
+  check('settlement arriving over a seq gap is HELD', barrier.ingest(ev(3, 'segment_settle')) === 'held'
+    && !delivered.some((d) => d.event.kind === 'segment_settle'));
+  check('the missing event releases the settle, whole', barrier.ingest(ev(2, 'apply')) === 'delivered'
+    && delivered.some((d) => d.event.kind === 'segment_settle' && d.meta.degraded === false));
+
+  const timers2 = fakeTimers();
+  const delivered2 = [];
+  let degradedSeen = null;
+  const barrier2 = createStreamBarrier({
+    timeoutMs: 1500, setTimeout: timers2.setTimeout, clearTimeout: timers2.clearTimeout,
+    onEvent: (event, meta) => delivered2.push({ event, meta }),
+    onDegraded: (info) => { degradedSeen = info; },
+  });
+  barrier2.ingest(ev(0, 'segment_open'));
+  barrier2.ingest(ev(2, 'segment_settle')); // seq 1 never arrives
+  check('bounded wait is armed while a settle is held', timers2.pending === 1);
+  timers2.fireAll();
+  const settleDelivery = delivered2.find((d) => d.event.kind === 'segment_settle');
+  check('timeout delivers the settle DEGRADED, missing seqs named',
+    !!settleDelivery && settleDelivery.meta.degraded === true && settleDelivery.meta.missing.includes(1));
+  check('the incomplete settlement is a recorded state, not a silence',
+    degradedSeen?.missing?.includes(1) && barrier2.state.degradedSegments.length === 1
+    && barrier2.state.segments[0].settledIncomplete === true);
+  check('duplicate events are refused by the barrier', barrier2.ingest(ev(0, 'segment_open')) === 'duplicate');
+
+  const timers3 = fakeTimers();
+  let silences = 0;
+  const watchdog = createFeedWatchdog({ timeoutMs: 5000, setTimeout: timers3.setTimeout, clearTimeout: timers3.clearTimeout, onSilence: () => { silences += 1; } });
+  watchdog.start();
+  watchdog.noteEvent();
+  timers3.fireAll();
+  check('feed watchdog fires on silence (the framework kills the stale overlay)', silences === 1 && watchdog.silenced === true);
+  watchdog.noteEvent();
+  check('the next event re-arms the watchdog', watchdog.silenced === false);
+  watchdog.stop();
+}
+
+// --- strobe guard (X-1) ------------------------------------------------------------------
+section('strobe-guard');
+{
+  let t = 0;
+  const guard = createStrobeGuard({ now: () => t });
+  check('cap is the WCAG-derived 3 flashes per second', guard.capPerSecond === MAX_FLASHES_PER_SECOND && MAX_FLASHES_PER_SECOND === 3);
+  check('three flashes inside a second are admitted', guard.flash(1) && guard.flash(1) && guard.flash(1));
+  check('the fourth flash in the same second is suppressed', guard.flash(1) === false && guard.stats.suppressed === 1);
+  check('sub-threshold luminance is not a flash and is not counted', guard.flash(0.2) === true && guard.stats.admittedInWindow === 3);
+  t += 1001;
+  check('the window slides: a new second admits flashes again', guard.flash(1) === true);
+  let eruptions = 0;
+  const erupt = guard.limit(() => { eruptions += 1; }, 1);
+  t += 1001;
+  erupt(); erupt(); erupt();
+  check('a limited emitter is dropped once the cap is hit', eruptions <= 3 && erupt() === false);
+  guard.setReducedMotion(true);
+  check('reduced motion forces the flash cap to ZERO', guard.capPerSecond === 0 && guard.flash(1) === false);
+  check('reduced motion refuses shake/punch-class motion', guard.motion() === false);
+}
+
+// --- validation layer (X-5 / X-7) ---------------------------------------------------------
+section('validate');
+{
+  const rejected = [];
+  const validator = createValidator({
+    schemas: {
+      deploy: { fields: {
+        cell: { type: 'int', required: true, min: 0, max: 24 },
+        amount: { type: 'int', required: true, money: true },
+        actor: { type: 'string', maxLength: 64 },
+      } },
+    },
+    onReject: (event, errors) => rejected.push(errors),
+  });
+  check('a legal event passes the boundary', validator.push({ kind: 'deploy', seq: 1, cell: 7, amount: 125000 }) !== null);
+  check('an out-of-range cell is rejected whole', validator.push({ kind: 'deploy', seq: 2, cell: 25, amount: 1 }) === null);
+  check('a negative money amount is rejected', validator.push({ kind: 'deploy', seq: 3, cell: 1, amount: -5 }) === null);
+  check('float money is rejected (integer promise)', validator.push({ kind: 'deploy', seq: 4, cell: 1, amount: 1.5 }) === null);
+  check('an amount beyond the safe-integer envelope is rejected', validator.push({ kind: 'deploy', seq: 5, cell: 1, amount: 2 ** 53 }) === null);
+  check('a non-object is rejected without throwing', validator.push(null) === null && validator.push('boom') === null);
+  check('rejections are counted and reported, never thrown', validator.rejectedCount === 6 && rejected.length === 6);
+}
+
+// --- lifecycle fix-pass (L-7, L-9) ---------------------------------------------------------
+section('lifecycle-fix-pass');
+{
+  const timers = fakeTimers();
+  let pauses = 0; let resumes = 0;
+  const fakeDoc = {
+    hidden: false, _l: {},
+    addEventListener(n, f) { this._l[n] = f; },
+    removeEventListener(n) { delete this._l[n]; },
+    fire() { this._l.visibilitychange(); },
+  };
+  const lc = createLifecycle({
+    document: fakeDoc, debounceMs: 1500,
+    setTimeout: timers.setTimeout, clearTimeout: timers.clearTimeout,
+    onPause: () => { pauses += 1; }, onResume: () => { resumes += 1; },
+  });
+  lc.start();
+  fakeDoc.hidden = true; fakeDoc.fire();
+  fakeDoc.hidden = false; fakeDoc.fire(); // a flap: shade pull, prompt, wallet sheet
+  timers.fireAll();
+  check('a short visibility flap never reaches onPause', pauses === 0 && lc.paused === false);
+  fakeDoc.hidden = true; fakeDoc.fire();
+  timers.fireAll();
+  check('a real backgrounding pauses after the debounce', pauses === 1 && lc.paused === true);
+  fakeDoc.hidden = false; fakeDoc.fire();
+  check('return resumes immediately', resumes === 1 && lc.paused === false);
+  lc.stop();
+
+  let t = 0;
+  const mem = new Map();
+  const storage = {
+    getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => mem.set(k, String(v)),
+    removeItem: (k) => mem.delete(k),
+  };
+  const store = createCursorStore({ storage, key: 'cursor', throttleMs: 1000, now: () => t });
+  store.save({ segment: 's1', seq: 10, snapshot: null });
+  store.save({ segment: 's1', seq: 11, snapshot: null }); // inside the throttle window
+  check('cursor saves are throttled', JSON.parse(mem.get('cursor')).seq === 10);
+  store.flush();
+  check('flush writes the pending cursor (cold-resume state survives process death)',
+    JSON.parse(mem.get('cursor')).seq === 11 && store.load().seq === 11);
+}
+
+// --- profile fix-pass (D-3, D-4, X-8) ---------------------------------------------------------
+section('profile-fix-pass');
+{
+  const registry = createAssetRegistry();
+  let freed = 0;
+  const sharedGeo = { dispose() { freed += 1; } };
+  const cycleTex = { dispose() { freed += 1; } };
+  registry.register(sharedGeo, 'shared');
+  registry.register(cycleTex, 'per-cycle');
+  registry.disposeCycle();
+  check('cycle disposal frees per-cycle assets only', freed === 1 && registry.counts.shared === 1 && registry.counts.perCycle === 0);
+  let trapped = false;
+  try { registry.dispose(sharedGeo); } catch { trapped = true; }
+  check('disposing SHARED furniture through the registry is trapped', trapped && freed === 1);
+
+  const noFloat = detectProfile({ userAgent: 'Mozilla/5.0 (Linux; Android 14; Seeker) Mobile Safari/537.36', webgl2: true, floatFramebuffer: false });
+  check('no float framebuffer → CPU point-sprite fallback path is named', noFloat.particlePath === 'cpu-sprites');
+  const withFloat = detectProfile({ userAgent: 'Mozilla/5.0 (Linux; Android 14; Seeker) Mobile Safari/537.36', webgl2: true, floatFramebuffer: true });
+  check('float framebuffer present → GPU FBO particle path', withFloat.particlePath === 'gpu-fbo');
+
+  const tv = detectProfile({ userAgent: 'Mozilla/5.0 (Linux; Android TV 12; AFTKA) AppleWebKit/537.36 SmartTV', webgl2: true, floatFramebuffer: true });
+  check('a TV UA classifies as its own capability class', tv.tier === 'tv' && tv.inputClass === 'remote');
 }
 
 console.log(failures === 0 ? '\nPLATFORM SMOKE: ALL PASS' : `\nPLATFORM SMOKE: ${failures} FAILURE(S)`);
