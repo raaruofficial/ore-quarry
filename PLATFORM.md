@@ -69,6 +69,22 @@ shell is not required to run it. The budget gate additionally
 discriminates: with the facts-floor manifest removed it exits 1
 naming the hole; restored, it passes.
 
+**Stage-2 crack rig** (`node tools/rig/run-rig.mjs`; spec frozen in
+`tools/rig/RIG.md` before the first run; full results in
+`tools/rig/RESULTS_2026-12-04.md`): the artifact is pinned by sha256,
+then **S-1 discrimination** — eight planted-defect builds (mutations
+of the real modules) must each FAIL their probe with the predicted
+signature while the un-mutated control passes; S-2 runs only if S-1
+is fully green. Run of 2026-12-04: **S-1 8/8** (residue zero, pin
+unchanged after cleanup); **S-2 47 pass / 1 fail / 4 open / 1 not-run
+of 53**. The one failure is real: `disposeObject` re-disposes shared
+resources once per referencing node (D-3 residual, PROF-2). The four
+opens are pre-registered residuals — C-1 runtime layer (GATE-2), C-4
+gate heap smoke (GATE-5), D-2 runtime load probe (PROF-5), X-7
+aggregate fold past 2^53 (STREAM-5) — and the not-run is X-6 livery
+(DET-1: no derivation exists in this build). The rig proves logic;
+physics is the device plan's to prove (honesty clause below).
+
 ## Honesty clause
 
 Every threshold in this layer — FPS targets, ladder steps, pixel-ratio
@@ -90,23 +106,29 @@ named. **SHELL** = title/scene-owned under a framework rule stated
 here or in FRAMEWORK.md. **ACCEPTED** = stands, with the reason.
 
 ### Governor
-- **G-1** (averages blind to spike frames) — **RIG** (Governor dynamics:
-  spike-train p95 case). The estimator rework to percentiles (p95 down /
-  p50 up, >100 ms frames logged as tagged hitches) is specified in the
-  review; it lands with the rig that can prove it.
-- **G-2** (hysteresis oscillation, self-grading steps) — **RIG**
-  (Governor dynamics: thermal decay curve). Asymmetric thresholds,
-  dwell in seconds, post-step exclusion window, and a per-session step
-  budget are the specified refinement; the current dwell + up-streak
-  asymmetry is partial cover, not the proof.
-- **G-3** (cold-start jank misread as thermal) — **RIG** (Governor
-  dynamics: compile-storm case). Warmup grace + up-front shader compile
-  + tagged compile frames are specified; the scene owns compile
-  warm-up, the governor owns the grace window — both proven in the rig.
-- **G-4** (step-up reheats a throttled device) — **RIG** (Governor
-  dynamics: step-up latch case). Sustained-headroom step-up exists;
-  the thermal-signal veto and the K-reversals session latch are
-  specified for the rig pass.
+- **G-1** (averages blind to spike frames) — **FIXED-HERE**
+  (stage-2 rig-proven): the estimator is percentiles — p95 is the
+  step-down signal, p50 the step-up signal, averages are never a
+  control input; frames over the hitch threshold are logged with
+  tags. Proven by GOV-5/GOV-6 and by S-1 discrimination D2 (the
+  average-only mutant is blind to the spike train; the real
+  estimator steps down).
+- **G-2** (hysteresis oscillation, self-grading steps) —
+  **FIXED-HERE** (stage-2 rig-proven): post-step exclusion window
+  (a step's own cost never enters the estimator), per-session step
+  budget with a latch, dwell + asymmetric thresholds. Proven by
+  GOV-1/GOV-12/GOV-13 and S-1 D1 (the hysteresis-free mutant storms
+  to the floor; the real governor takes 2 steps on the same curve).
+- **G-3** (cold-start jank misread as thermal) — **FIXED-HERE**
+  (stage-2 rig-proven, governor half): warmup grace (time AND
+  windows) + tagged compile/parse frames that never enter the
+  estimator. Proven by GOV-2. The scene's up-front shader compile
+  remains the scene's duty (SHELL within this fix).
+- **G-4** (step-up reheats a throttled device) — **FIXED-HERE**
+  (stage-2 rig-proven): step-up requires sustained headroom (time +
+  windows), is vetoed by any thermal signal, and latches off for the
+  session after K down-reversals (the count persists with the tier,
+  G-9). Proven by GOV-3/GOV-4.
 - **G-5** (quality changes land mid-climax) — **FIXED-HERE**: the
   governor's effects lock defers step *application* to the title's
   safe point (`setEffectsLocked`); smoke-proven. Rig case (zero
@@ -114,15 +136,21 @@ here or in FRAMEWORK.md. **ACCEPTED** = stands, with the reason.
 - **G-6** (particle tiers rewrite the data) — **FIXED-HERE**:
   `src/platform/facts-floor.js`, the per-title manifest, governor
   attach consultation, and CI-gate enforcement (row 7).
-- **G-7** (resolution floor owned by nobody) — **RIG** (Facts floor
-  under duress: combined-floor legibility on the smallest tier). The
-  framework rule is filed: numbers live in the DOM HUD/facts board at
-  native resolution (that is the facts' floor representation in the
-  reference manifest); in-canvas text is decoration-class only.
-- **G-8** (governor grades the main thread; 120 Hz misread) — **RIG**
-  (Governor dynamics: CPU-stall attribution case). Attribution
-  (GPU-bound vs CPU-bound levers) and vsync-interval pacing are the
-  specified refinement.
+- **G-7** (resolution floor owned by nobody) — **FIXED-HERE**
+  (stage-2 rig-proven at the model level): numbers live in the DOM
+  HUD/facts board at native resolution (that is the facts' floor
+  representation in the reference manifest); in-canvas text is
+  decoration-class only. FACTS-1 proves the combined floor
+  (post-off + low-power + lowest tier) against the frozen legibility
+  model; FACTS-3 proves the reported resolution equals the ladder's
+  declaration. Rendered-legibility on a real panel is device-plan
+  proof, not rig proof.
+- **G-8** (governor grades the main thread; 120 Hz misread) —
+  **FIXED-HERE** (stage-2 rig-proven): window attribution — a p95
+  breach explained by fed long-task time (≥50 ms and ≥ half the
+  window's excess) is CPU-bound: no quality step, `onCpuBound`
+  fires. Pacing is vsync-aware (`refreshHz`; the frame budget is
+  expressed in vsync intervals). Proven by GOV-7/GOV-8.
 - **G-9** (no memory across sessions) — **FIXED-HERE**: the settled
   tier persists per profile key (`persistKey` + storage); cold start
   begins one tier below it. Smoke-proven.
@@ -135,28 +163,36 @@ here or in FRAMEWORK.md. **ACCEPTED** = stands, with the reason.
 - **L-1** ("may drop duplicates") — **FIXED-HERE**: the contract now
   reads MUST (idempotent apply, dedupe on `(segment, seq)`), and the
   dedupe lives in the framework's rebuilder — no consumer can opt out.
+  Stage-2 rig-proven (STREAM-1 at both layers; S-1 D3).
 - **L-2** (settle before its events) — **FIXED-HERE**:
   `src/platform/stream-barrier.js` — contiguity hold, bounded wait,
-  degraded delivery with missing seqs named. Smoke-proven; rig case
-  (Stream torture) still runs in stage 2.
-- **L-3** (divergence with no reconciliation) — **RIG** (Stream
-  torture: totals-mismatch reconciliation). Partial cover here: the
-  facts-board fold already snaps to the settlement's authoritative
-  totals. The contract's mid-segment `snapshot` event and mandated
-  close-time reconciliation for the *scene* fold land with the rig.
+  degraded delivery with missing seqs named. Smoke-proven and
+  stage-2 rig-proven (STREAM-3: a reorder storm delivers the settle
+  whole; STREAM-2: the bounded wait degrades loudly).
+- **L-3** (divergence with no reconciliation) — **RIG** (residual
+  stands): the testable half is stage-2 rig-proven — STREAM-2 drops
+  20% of a segment and the board fold still lands on the
+  settlement's authoritative totals (the snap is the reconciliation
+  for the board). The contract half remains open: FEED_CONTRACT.md
+  carries no mid-segment `snapshot` event (a snapshot attaches to
+  `round_open` only), and close-time reconciliation for the *scene*
+  fold is still owed. Note the snap's scope, proven by S-1 D3: it
+  repairs the total, not per-tile amounts.
 - **L-4** (resume replays/amputates the settlement) — **FIXED-HERE**:
   the resume rule is framework law (above): state, never effects;
   the rebuilder's suppressed-animation replay and the GL guard's
-  flush both implement it.
-- **L-5** (resume across missed segments replays history) — **RIG**
-  (Lifecycle: hide-across-3-rounds case). The mechanism exists
-  (rebuilder reset + fold); the collapse-to-close-summaries policy is
-  proven against the rig's case.
-- **L-6** (ambient session retains every event) — **RIG** (Lifecycle:
-  24 h firehose heap case). The retention contract is filed as law:
-  the live window is the current segment's events + the previous
-  segment's close summary; older is compacted or dropped. Heap
-  flatness is a rig measurement, not a hope.
+  flush both implement it. Stage-2 rig-proven (LIFE-1, GL-2, S-1
+  D4).
+- **L-5** (resume across missed segments replays history) —
+  **FIXED-HERE** (stage-2 rig-proven): LIFE-2 — three missed
+  segments collapse to their close summaries, the scene lands on
+  the latest segment only, zero animated applies during resume.
+- **L-6** (ambient session retains every event) — **FIXED-HERE**
+  (stage-2 rig-proven): the retention contract is law (live window
+  = current segment's events + the previous segment's close
+  summary); LIFE-3 folds 288,000 events with max retention 199 and
+  0.01 MiB gc-forced heap growth between segment-120 and
+  segment-1440 checkpoints.
 - **L-7** (visibility flapping) — **FIXED-HERE**: debounced pause in
   `createLifecycle` (default 1500 ms); short flaps never reach
   onPause, resume is allocation-free. Smoke-proven.
@@ -166,8 +202,9 @@ here or in FRAMEWORK.md. **ACCEPTED** = stands, with the reason.
   monotonic clocks; time-lived overlays die event-keyed first.
 - **L-9** (WebView process death) — **FIXED-HERE**: `createCursorStore`
   persists { segment, seq, snapshot } on a throttled cadence; cold
-  resume re-enters via snapshot + stream. Smoke-proven; the rig's
-  process-death case proves it end-to-end in stage 2.
+  resume re-enters via snapshot + stream. Smoke-proven and stage-2
+  rig-proven end-to-end (LIFE-6: death at seq 17, cold state equals
+  the uninterrupted fold exactly).
 
 ### Power guard
 - **P-1** (Battery API absent in WebView) — **FIXED-HERE**: three
@@ -178,28 +215,43 @@ here or in FRAMEWORK.md. **ACCEPTED** = stands, with the reason.
   sustained-state dwell on every mode flip (injectable clock;
   adoption sets minutes — see FRAMEWORK.md). Smoke-proven with a
   120 s dwell against a flapping state.
-- **P-3** (30 fps breaks 60 Hz-tuned animation) — **RIG** (Power:
-  spring stability at 30 and 60 fps). Framework law filed: all
+- **P-3** (30 fps breaks 60 Hz-tuned animation) — **FIXED-HERE**
+  (stage-2 rig-proven, pattern level): framework law — all
   integration is dt-based with clamped dt; no fixed-step assumption
-  anywhere in platform or scene code. Both rate profiles are named
-  rig targets.
+  anywhere in platform or scene code. PWR-3 proves the framework's
+  reference spring (semi-implicit Euler, real dt, 50 ms clamp)
+  settles identically at the 60 fps and 30 fps profiles, hitch
+  frame included. Adopters' own springs follow the pattern; their
+  stability is the title's rig case to run.
 - **P-4** (bloom-off turns the lights off) — **FIXED-HERE**: the
   coupling is encoded — the ladder's post-off level and the low-power
   profile both carry `emissiveLift` (1.3) the scene applies while
   post is off. Legibility proof is the rig's facts-floor case (G-7).
 
 ### Device profile
-- **D-1** (UA tiers misclassify) — **RIG** (Profile & GL: UA/capability
-  matrix incl. unknown device). The rule is filed: tiers are a prior,
-  capability probes refine; the table is versioned framework data
-  (profile.js already feature-detects webgl2 + float framebuffers).
-- **D-2** (no runtime probe) — **RIG** (Profile & GL, same group). The
-  sub-second load probe is specified; it calibrates the starting tier
-  the governor then defends, and feeds the persisted profile (G-9).
-- **D-3** (dispose-on-reset frees shared furniture) — **FIXED-HERE**:
-  `createAssetRegistry` — ownership declared at allocation; cycle
-  disposal frees per-cycle assets only; disposing a shared asset
-  through the registry throws. Smoke-proven.
+- **D-1** (UA tiers misclassify) — **FIXED-HERE** (stage-2
+  rig-proven): tiers are a prior, capability probes refine; the
+  table is versioned framework data. PROF-1 runs the seven-row
+  environment matrix (Seeker, desktop, weak Android, Fire TV,
+  desktop-mode phone, unknown future handset, confident-UA/dead-GL)
+  — every row lands its sane tier and particle path; capability
+  overrides the UA prior for the path.
+- **D-2** (no runtime probe) — **RIG** (residual stands, confirmed
+  by the rig): PROF-5 verifies no runtime load probe exists in the
+  artifact — `detectProfile` is an environment prior only, and
+  nothing re-derives the tier from measured load. The governor's
+  fps-driven ladder is the de-facto load response; the specified
+  sub-second probe remains unbuilt.
+- **D-3** (dispose-on-reset frees shared furniture) — **FIXED-HERE**
+  with a residual: `createAssetRegistry` — ownership declared at
+  allocation; cycle disposal frees per-cycle assets only; disposing
+  a shared asset through the registry throws. Smoke-proven and
+  stage-2 rig-proven (S-1 D5). **Residual (rig PROF-2, FAIL):**
+  `disposeObject` — the duck-typed scene-graph teardown — has no
+  dedupe: a geometry/material/texture shared across N nodes is
+  disposed N times. Adopters route teardown through the registry /
+  disposal bag until `disposeObject` gains an ownership-aware
+  dedupe.
 - **D-4** (float-FBO support assumed) — **FIXED-HERE**: the profile
   probes float-framebuffer support and names the path —
   `particlePath: 'gpu-fbo' | 'cpu-sprites'` — so behaviour survives
@@ -217,31 +269,43 @@ here or in FRAMEWORK.md. **ACCEPTED** = stands, with the reason.
 
 ### CI budget gate
 - **C-1** (gate watches dist; runtime loads anything) — **RIG**
-  (Gate: remote-load smuggles). The static layer exists (source scan);
-  the runtime layer — built page under network interception asserting
-  zero external requests — is a stage-2 gate case.
+  (residual stands, demonstrated by the rig): the static layer is
+  stage-2 rig-proven (GATE-1: a literal remote URL fails the gate
+  by name). The runtime layer is proven ABSENT: S-1 D6 / GATE-2 —
+  a runtime-constructed remote URL passes the gate untouched. The
+  mitigation of record is the runtime fence (`assertLocalSource`,
+  PROF-4) plus zero remote imports in the shipped tree; the
+  built-page network-interception case remains unbuilt.
 - **C-2** (dependency balloon; the ratchet) — **FIXED-HERE**: the gate
   enforces a TOTAL dist budget and a per-file cap, both framework
   data; FRAMEWORK.md adds the friction rule — raising either requires
-  a written justification in the same commit.
+  a written justification in the same commit. Stage-2 rig-proven
+  (GATE-3: 30 individually-legal chunks fail on the total, by name).
 - **C-3** (gate measures a different artifact than ships) —
   **FIXED-HERE**: the gate runs post-build / pre-deploy in the same
   workflow job on the exact dist the deploy ships, stamps the
-  framework version into it, and prints its sha256.
-- **C-4** (size is not cost) — **RIG** (Gate: heap-blow fixture). The
-  headless runtime smoke (heap + allocation envelopes, GPU timing
-  explicitly not claimed) is specified for stage 2; the gate's output
-  already states what it cannot see.
+  framework version into it, and prints its sha256. Stage-2
+  rig-proven (GATE-4: a stale stamp fails by name).
+- **C-4** (size is not cost) — **RIG** (residual stands): heap is
+  proven at the rig layer (LIFE-3: bounded retention, gc-forced
+  heap checkpoints flat), and GATE-5 confirms the gate itself
+  carries no runtime heap measurement — the headless runtime smoke
+  remains unbuilt, and real WebView heap is device-plan proof.
 - **C-5** (lever list not gate-checked against the floor) —
   **FIXED-HERE**: gate section 3 validates the manifest, the lever
   wiring, the version pin, and scans framework sources for DATA
   channel names. Removing the manifest fails the gate (verified).
+  Stage-2 rig-proven (GATE-6: a lever rewired to shed an unfloored
+  DATA channel fails the gate naming the channel).
 
 ### Input
-- **I-1** (throttle drops the decisive tap) — **RIG** (Input: tap storm
-  at segment close, dropped-pointerdown budget zero). Partial cover
-  here: moves coalesce (never the tap path), and taps already use the
-  immediate `pickNow` lane; the zero-drop metric is rig-measured.
+- **I-1** (throttle drops the decisive tap) — **FIXED-HERE**
+  (stage-2 rig-proven): moves coalesce (never the tap path); taps
+  use the immediate `pickNow` lane. IN-1/IN-2/IN-3 measure it: 500
+  taps interleaved with 500 moves produce exactly 500 tap raycasts
+  (zero dropped), 500 bare moves produce exactly 1 raycast at the
+  latest position, and taps landing on the settle frame itself are
+  not dropped.
 - **I-2** (shader-displaced picking) — **SHELL**: the framework rule
   is law (above, "Picking"): CPU-mirrored transforms for anything
   pickable, GPU id-buffer or exact CPU phase mirror for displaced
@@ -263,7 +327,9 @@ here or in FRAMEWORK.md. **ACCEPTED** = stands, with the reason.
 - **X-1** (reduced motion violated by the climax; strobe risk) —
   **FIXED-HERE**: `src/platform/strobe-guard.js` — 3 flashes/sec hard
   cap for all users, zero under reduced motion, shake/punch refused
-  under reduced motion. Smoke-proven.
+  under reduced motion. Smoke-proven and stage-2 rig-proven
+  (MOT-1/MOT-2: a 10-request motherlode flash storm admits exactly
+  3, and the reduced-motion representation still carries the facts).
 - **X-2** (the "agnostic" layer smuggles in a round-based game) —
   **FIXED-HERE**: the core speaks segments, cursors, and protected
   channels (the fix-pass modules are written in that vocabulary), and
@@ -276,33 +342,45 @@ here or in FRAMEWORK.md. **ACCEPTED** = stands, with the reason.
   staged-rollout rule (one title → rig pass → fleet) + pin record
   format.
 - **X-4** (ghost mistaken for fact; dead feed leaves it standing) —
-  **FIXED-HERE** (framework half): `createFeedWatchdog` kills
-  time-lived overlays on stream silence regardless of the adapter;
-  expiry is event-keyed first, monotonic second (L-8). The ghost's
+  **FIXED-HERE** (framework half, stage-2 rig-proven):
+  `createFeedWatchdog` kills time-lived overlays on stream silence
+  regardless of the adapter; expiry is event-keyed first, monotonic
+  second (L-8). Proven by GHOST-1/GHOST-2 (both death channels, at
+  every quality tier), LIFE-5 (wall-clock jumps), and S-1 D8 (the
+  disarmed-watchdog mutant leaves the ghost standing). The ghost's
   non-convergent visual channel (pattern/motion signature, never
   alpha alone) is the title's rendering duty: SHELL within this fix.
 - **X-5** (the scene trusts the feed completely) — **FIXED-HERE**:
   `src/platform/validate.js` at the feed boundary — schema + range
   checks, reject-and-log, never throw, never partially apply; display
   strings render via `textContent` only (the facts board complies).
-  Smoke-proven against a malformed corpus.
+  Smoke-proven and stage-2 rig-proven against a malformed corpus
+  (STREAM-4: 7/7 rejections, markup handle rendered as text only).
 - **X-6** (livery determinism silently breakable) — **SHELL**: the
   derivation is the title's; framework law (FRAMEWORK.md) requires it
   be a versioned spec with golden vectors asserted in the title's CI
   forever — an algorithm change is a major bump with a migration
   note, never a refactor.
-- **X-7** (JS numbers vs the integer promise) — **FIXED-HERE**: the
-  contract states its numeric envelope (safe integers, string/BigInt
-  above it, no float arithmetic on money fields), and the validation
-  layer enforces it at the boundary. Smoke-proven.
+- **X-7** (JS numbers vs the integer promise) — **FIXED-HERE**
+  with a residual: the contract states its numeric envelope (safe
+  integers, string/BigInt above it, no float arithmetic on money
+  fields), and the validation layer enforces it at the boundary —
+  per-field enforcement is stage-2 rig-proven (STREAM-5, DET-3).
+  **Residual (STREAM-5, OPEN):** the board fold's AGGREGATE can
+  still round silently when in-envelope amounts sum past 2^53 —
+  per-field checks cannot see it. The mitigation of record is the
+  settle snap (L-3) for settled totals; an unsnapped running total
+  past 2^53 is not exact, and titles whose folds can approach it
+  must carry BigInt.
 - **X-8** (TV treated as a resolution) — **FIXED-HERE**: TV is its
   own capability class in the profile (`tv` tier: remote input class,
   its own budgets), adopted or explicitly not adopted per title.
   Duty-cycle rules for static elements are the adopting title's
   design duty under that class.
-- **X-9** (replay scrubbing multiplies lifecycle holes) — **RIG**
-  (Determinism: straight-vs-scrubbed state diff = zero). Framework law
-  filed: replay state is a pure function of the event prefix — scrub
-  to *t* means state after all events ≤ *t*, recomputed or
-  snapshotted, never incrementally dragged backwards. The framework
-  fold + reset give the title the machinery; the diff is rig-proven.
+- **X-9** (replay scrubbing multiplies lifecycle holes) —
+  **FIXED-HERE** (stage-2 rig-proven): framework law — replay state
+  is a pure function of the event prefix; scrub to *t* means state
+  after all events ≤ *t*, recomputed or snapshotted, never
+  incrementally dragged backwards. DET-2 diffs a seven-point scrub
+  path over the 212-event crowded fixture against straight play:
+  zero mismatches.
