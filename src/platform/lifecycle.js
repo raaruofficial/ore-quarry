@@ -207,6 +207,12 @@ export function createPausableClock() {
 //                              the rebuilt state is instantly correct.
 // apply(state, event, { animate }) may mutate state in place or return
 // its replacement; returning undefined keeps the (mutated) state.
+//
+// SNAPSHOT events (hole L-3) are the one exception to the live path's
+// animation: a snapshot is a mid-segment reconciliation — authoritative
+// state arriving to repair a fold that may have drifted — so ingest
+// applies it with animation SUPPRESSED even live. State snaps; effects
+// never re-fire for a correction.
 export function createRebuilder({ initialState, apply } = {}) {
   if (typeof apply !== 'function') {
     throw new Error('platform/lifecycle: createRebuilder requires an apply(state, event, opts) function');
@@ -224,7 +230,7 @@ export function createRebuilder({ initialState, apply } = {}) {
     ingest(event) {
       if (!event || typeof event.seq !== 'number') return 'ignored';
       if (event.seq <= lastSeq) return 'duplicate';
-      applyOne(event, true);
+      applyOne(event, event.kind !== 'snapshot');
       return 'applied';
     },
     resumeFrom(events, fromSeq) {

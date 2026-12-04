@@ -26,6 +26,8 @@ import { createFeedWatchdog, createStreamBarrier } from '../src/platform/stream-
 import { createStrobeGuard, MAX_FLASHES_PER_SECOND } from '../src/platform/strobe-guard.js';
 import { createValidator } from '../src/platform/validate.js';
 import { FRAMEWORK_VERSION, formatPinRecord, isKnownBad } from '../src/platform/version.js';
+import { advanceDisposalCycle, resetLoadProbe, runLoadProbe } from '../src/platform/profile.js';
+import { createNetFence, isLocalUrl, NetFenceRefusal } from '../src/platform/net-fence.js';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -586,6 +588,89 @@ section('profile-fix-pass');
 
   const tv = detectProfile({ userAgent: 'Mozilla/5.0 (Linux; Android TV 12; AFTKA) AppleWebKit/537.36 SmartTV', webgl2: true, floatFramebuffer: true });
   check('a TV UA classifies as its own capability class', tv.tier === 'tv' && tv.inputClass === 'remote');
+}
+
+// --- stage-2 closure pass (D-3 dedupe, D-2 probe, X-7 BigInt, L-3 snapshot, C-1 fence) ---
+section('closure-pass');
+{
+  // disposeObject: shared resources freed exactly once per cycle.
+  let sharedDisposed = 0;
+  const sharedGeo = { dispose() { sharedDisposed += 1; } };
+  const nodes = Array.from({ length: 10 }, () => ({ geometry: sharedGeo, material: { dispose() { sharedDisposed += 0; } } }));
+  // give each node the SAME material too, via a shared object:
+  const sharedMat = { n: 0, dispose() { this.n += 1; } };
+  for (const n of nodes) n.material = sharedMat;
+  const root = { traverse(cb) { for (const n of nodes) cb(n); } };
+  disposeObject(root);
+  check('disposeObject frees a shared geometry/material exactly once across 10 nodes',
+    sharedDisposed === 1 && sharedMat.n === 1);
+  disposeObject(root);
+  check('a second teardown pass in the same cycle frees nothing twice',
+    sharedDisposed === 1 && sharedMat.n === 1);
+  advanceDisposalCycle();
+  disposeObject(root);
+  check('after the cycle advances, teardown frees the new cycle\'s resources',
+    sharedDisposed === 2 && sharedMat.n === 2);
+
+  // Load probe (D-2): downgrade-only, basis reported.
+  resetLoadProbe();
+  const probed = detectProfile(
+    { userAgent: 'Mozilla/5.0 (Linux; Android 14; Seeker) Mobile Safari/537.36', hardwareConcurrency: 8, deviceMemory: 8, webgl2: true },
+    { probe: { measureLoad: () => 1 } },
+  );
+  check('a slow load probe downgrades the seeker prior to low, basis reported',
+    probed.prior.tier === 'seeker' && probed.probe.verdict === 'slow' && probed.final.tier === 'low');
+  resetLoadProbe();
+  const realProbe = runLoadProbe({}, {});
+  check('the real load probe measures a finite positive score within its budget',
+    realProbe.measured === true && Number.isFinite(realProbe.score) && realProbe.score > 0 && realProbe.budgetMs === 50);
+  resetLoadProbe();
+
+  // BigInt fold (X-7): in-envelope amounts summing past 2^53 stay exact.
+  const bigFold = createBoardFold();
+  bigFold.apply({ kind: 'segment_open', segment: 'big' });
+  bigFold.apply({ kind: 'apply', cell: 0, amount: 2 ** 53 - 1 });
+  bigFold.apply({ kind: 'apply', cell: 0, amount: 2 });
+  check('the fold accumulates exactly past 2^53 (BigInt, exposed losslessly)',
+    BigInt(bigFold.state.total) === (2n ** 53n - 1n) + 2n && typeof bigFold.state.total === 'bigint');
+
+  // Snapshot reconciliation (L-3): a drifted fold snaps to the snapshot.
+  const snapFold = createBoardFold();
+  snapFold.apply({ kind: 'segment_open', segment: 'snap' });
+  snapFold.apply({ kind: 'apply', cell: 1, amount: 500, actor: 'a' });
+  snapFold.apply({ kind: 'apply', cell: 1, amount: 999, actor: 'phantom' }); // drift
+  snapFold.apply({ kind: 'snapshot', tiles: [{ tile: 1, amount: 500, actors: 1 }], total: 500 });
+  check('a snapshot reconciles a drifted fold exactly (amounts and total)',
+    snapFold.state.total === 500 && snapFold.state.tiles[1].amount === 500 && snapFold.state.tiles[1].actors === 1);
+
+  // Net fence (C-1 runtime layer): remote refused on every surface,
+  // local untouched, refusals logged, uninstall restores.
+  const calls = [];
+  class FakeWS { constructor(u) { calls.push('ws'); } }
+  const target = {
+    fetch: (u) => { calls.push('fetch:' + String(u)); return Promise.resolve({ ok: true }); },
+    WebSocket: FakeWS,
+    location: { origin: 'https://title.example' },
+  };
+  const fence = createNetFence({ target });
+  fence.install();
+  let fetchRefused = false;
+  await target.fetch('https://cdn.example.invalid/x.png').catch((e) => { fetchRefused = e instanceof NetFenceRefusal; });
+  check('net fence rejects a remote fetch with a named refusal', fetchRefused && calls.length === 0);
+  let wsRefused = false;
+  try { new target.WebSocket('wss://cdn.example.invalid/socket'); } catch (e) { wsRefused = e instanceof NetFenceRefusal; }
+  check('net fence refuses a remote WebSocket at construction', wsRefused);
+  const localRes = await target.fetch('/assets/local.png');
+  check('net fence passes local loads through untouched', localRes.ok === true && calls.join() === 'fetch:/assets/local.png');
+  let importRefused = false;
+  try { await fence.import('https://cdn.example.invalid/mod.js'); } catch (e) { importRefused = e instanceof NetFenceRefusal; }
+  check('the dynamic-import hook refuses remote specifiers', importRefused && fence.refusals.length === 3);
+  fence.uninstall();
+  check('uninstall restores the original surfaces', target.WebSocket === FakeWS);
+  check('isLocalUrl: data/blob/relative are local, other hosts are not',
+    isLocalUrl('data:image/png;base64,x') === true && isLocalUrl('/a/b.png') === true
+    && isLocalUrl('https://other.example/x', 'https://title.example') === false
+    && isLocalUrl('https://title.example/x', 'https://title.example') === true);
 }
 
 console.log(failures === 0 ? '\nPLATFORM SMOKE: ALL PASS' : `\nPLATFORM SMOKE: ${failures} FAILURE(S)`);

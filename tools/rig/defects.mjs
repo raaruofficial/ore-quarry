@@ -11,7 +11,7 @@
 
 import { createHash } from 'node:crypto';
 import {
-  cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync,
+  cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -169,15 +169,24 @@ export function buildDefect(repoRoot, id) {
   };
 }
 
-// Build a full gate tree (src/ + the gate script) with an extra
-// mutation callback applied to the copy. Used by D6 and the GATE-*
-// cases. Returns the tree dir.
+// Build a full gate tree (src/ + the gate script + the rig's results
+// evidence, which gate section 5 verifies) with an extra mutation
+// callback applied to the copy. Used by D6 and the GATE-* cases.
+// Returns the tree dir.
 export function buildGateTree(repoRoot, name, mutate) {
   const dir = join(repoRoot, PLANTED_ROOT, name);
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(join(dir, 'tools'), { recursive: true });
   cpSync(join(repoRoot, 'src'), join(dir, 'src'), { recursive: true });
   cpSync(join(repoRoot, 'tools', 'check-budgets.mjs'), join(dir, 'tools', 'check-budgets.mjs'));
+  const rigSrc = join(repoRoot, 'tools', 'rig');
+  if (existsSync(rigSrc)) {
+    const results = readdirSync(rigSrc).filter((f) => /^results-.+\.json$/.test(f));
+    if (results.length > 0) {
+      mkdirSync(join(dir, 'tools', 'rig'), { recursive: true });
+      for (const f of results) cpSync(join(rigSrc, f), join(dir, 'tools', 'rig', f));
+    }
+  }
   if (typeof mutate === 'function') mutate(dir);
   return dir;
 }

@@ -19,7 +19,7 @@ unchanged; its own semantics live in its adapter.
 | Piece | File | What it does |
 |---|---|---|
 | Adaptive quality governor | `src/governor/governor.js` | FPS-feedback quality ladder (render scale → particle tiers → post off), hysteresis, thermal-decline preemption, external level floor, effects lock, persisted tier, facts-floor consultation at attach |
-| Device profile + memory discipline | `src/platform/profile.js` | Capability classes (seeker / desktop / low / tv), pixel-ratio caps, float-framebuffer probe + named particle fallback path, asset ownership registry, disposal helpers, the encoded no-external-textures rule |
+| Device profile + memory discipline | `src/platform/profile.js` | Capability classes (seeker / desktop / low / tv), pixel-ratio caps, float-framebuffer probe + named particle fallback path, runtime load probe (measured, downgrade-only tier refinement), asset ownership registry, deduplicating disposal helpers, the encoded no-external-textures rule |
 | Power guard | `src/platform/power.js` | Full / low-power mode with hysteresis and sustained-state dwell; honest sensing — `api`, `proxy` (governor-evidence inference), or `none`, always reported |
 | Visibility lifecycle | `src/platform/lifecycle.js` | Debounced pause on hide; event-stream state rebuild on return (state, never re-fired effects); pausable clock; persisted cold-resume cursor; reduced-motion calm start |
 | Input hygiene | `src/platform/input.js` | Pointer-move coalescing: at most one raycast per frame against the pickable set; immediate one-shot pick for taps |
@@ -28,11 +28,12 @@ unchanged; its own semantics live in its adapter.
 | Stream barrier + feed watchdog | `src/platform/stream-barrier.js` | Settlement events held until the segment's seq is contiguous (bounded wait, degraded delivery named as such); stream-silence watchdog that kills time-lived overlays (holes L-2, X-4) |
 | Strobe guard | `src/platform/strobe-guard.js` | Hard cap of 3 full-screen flashes/sec for all users; zero under reduced motion; shake/punch refusal under reduced motion (hole X-1) |
 | Validation layer | `src/platform/validate.js` | Feed-boundary schema + range checks; safe-integer money envelope; reject-and-log, never throw (holes X-5, X-7) |
+| Net fence | `src/platform/net-fence.js` | The runtime half of the no-external-loads rule: wraps fetch / XMLHttpRequest / WebSocket / EventSource and refuses non-local URLs at the moment of the attempt, logging every refusal; dynamic imports route through its guarded hook (hole C-1, runtime layer) |
 | Version pin | `src/platform/version.js` | `FRAMEWORK_VERSION`, the known-bad registry, the artifact stamp, the per-title pin record (hole X-3) |
-| CI budget gate | `tools/check-budgets.mjs` | Fails the build on external asset URLs in `src/`, an over-envelope `dist/`, a missing/invalid facts-floor manifest, or a bad/stale version stamp; prints the shipped artifact's sha256 and the runtime budget reminders it honestly cannot measure |
+| CI budget gate | `tools/check-budgets.mjs` | Fails the build on external asset URLs in `src/`, an over-envelope `dist/`, a missing/invalid facts-floor manifest, a bad/stale version stamp, or missing/stale/failing rig heap evidence (LIFE-3); prints the shipped artifact's sha256 and the runtime budget reminders it honestly cannot measure |
 
 Proof harness: `tools/platform-smoke.mjs` (node, test doubles, no scene
-required) — 108 checks.
+required) — 121 checks. Stage-2 crack rig: `tools/rig/run-rig.mjs`.
 
 ## How a new title adopts it
 
@@ -76,7 +77,11 @@ required) — 108 checks.
    `profile.pixelRatioCap`, size particle budgets by
    `profile.particleScale`, choose the particle system by
    `profile.particlePath` (`gpu-fbo` or the `cpu-sprites` fallback),
-   and route every asset load through `assertLocalSource()`. Register
+   and route every asset load through `assertLocalSource()`. On
+   hardware you do not control, prefer the probed form —
+   `detectProfile(env, { probe: true })` returns `{ prior, probe,
+   final }`: a bounded boot-time benchmark that may only downgrade
+   the UA prior, with the basis reported, never hidden (hole D-2). Register
    GPU assets with the asset registry as `shared` or `per-cycle` at
    allocation; at every state-cycle boundary (reset, scene swap) call
    `registry.disposeCycle()` — shared furniture is never freed by a
@@ -123,6 +128,14 @@ required) — 108 checks.
    (`renderFactsBoard` over the board fold) so the facts stay readable
    with zero GPU; on restore, rebuild the scene from the fold. If
    `probeGlSupport()` fails at boot, boot the board.
+7. **Net fence at boot.** `createNetFence({ origin }).install()`
+   before any scene code runs: fetch, XMLHttpRequest, WebSocket, and
+   EventSource refuse non-local URLs at the attempt, and every
+   refusal is logged (hole C-1's runtime layer — the gate's static
+   scan cannot see a URL assembled at runtime). Route EVERY dynamic
+   `import()` through `fence.import(spec)`; a dynamic import that
+   bypasses the hook is a code-review finding. Local means relative,
+   `data:`/`blob:`, or your own origin — everything else is refused.
 
 Optional: adopt `createPointerPicker()` for any pointer picking — it is
 a helper, not an attach point. Whatever picking you build obeys the
@@ -134,7 +147,8 @@ A title may claim framework compliance only when every line holds:
 
 - [ ] Trees copied at a pinned `FRAMEWORK_VERSION`; pin record in repo.
 - [ ] Facts-floor manifest written, validated, and green in the gate.
-- [ ] All six attach points wired; governor consults the facts floor.
+- [ ] All seven attach points wired; governor consults the facts floor;
+      net fence installed at boot, dynamic imports on its hook.
 - [ ] Power guard's sensing mode is read and logged at boot.
 - [ ] Feed boundary runs validator → barrier → fold, watchdog armed.
 - [ ] Strobe guard fronts every eruption-class effect; reduced-motion

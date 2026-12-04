@@ -42,6 +42,7 @@ const input = await import('../../src/platform/input.js');
 const strobe = await import('../../src/platform/strobe-guard.js');
 const glGuard = await import('../../src/platform/gl-guard.js');
 const version = await import('../../src/platform/version.js');
+const netFence = await import('../../src/platform/net-fence.js');
 
 const { artifactHash } = await import('./harness.mjs');
 const { cleanupPlanted, plantedResidue } = await import('./defects.mjs');
@@ -75,7 +76,7 @@ const ctx = {
   foldEvents: (events) => factsBoard.foldEvents(events),
   real: {
     governor, lifecycle, profile, power, factsBoard, factsFloor,
-    validate, streamBarrier, input, strobe, glGuard, version,
+    validate, streamBarrier, input, strobe, glGuard, version, netFence,
   },
 };
 

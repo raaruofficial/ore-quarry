@@ -4,7 +4,7 @@
 // where RIG.md pre-registered the expectation — reported with its
 // evidence, never converted into a pass.
 
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   FakeEl, createGhostModel, createReferenceSpring, deepEqual, fakeCanvas,
@@ -459,6 +459,7 @@ export const S2_CASES = [
       fold.apply({ kind: 'apply', cell: 0, amount: 2 });
       const truth = (2n ** 53n - 1n) + 2n;
       const aggregateExact = BigInt(fold.state.total) === truth;
+      const tileExact = BigInt(fold.state.tiles[0].amount) === truth;
       const perFieldOk = at.ok === true && past.ok === false;
       if (perFieldOk && !aggregateExact) {
         return {
@@ -467,8 +468,55 @@ export const S2_CASES = [
         };
       }
       return {
-        status: perFieldOk && aggregateExact ? 'PASS' : 'FAIL',
-        detail: `per-field ok=${perFieldOk}, aggregate exact=${aggregateExact} (fold ${fold.state.total} vs truth ${truth})`,
+        status: perFieldOk && aggregateExact && tileExact ? 'PASS' : 'FAIL',
+        detail: `per-field ok=${perFieldOk}, aggregate exact=${aggregateExact}, per-tile exact=${tileExact} (fold total ${fold.state.total} vs BigInt truth ${truth}) — the fold accumulates in BigInt; exposure is Number in-envelope, exact BigInt past it`,
+      };
+    },
+  },
+  {
+    id: 'STREAM-6', hole: 'L-3', title: 'mid-segment snapshot — a corrupted fold reconciles exactly, effects never re-fire',
+    async run(ctx) {
+      const events = segmentStream('stream-6', { applies: 25 });
+      const body = events.filter((e) => e.kind !== 'segment_settle');
+      const settle = events.find((e) => e.kind === 'segment_settle');
+      const truthBody = ctx.foldEvents(body);
+      const truthFull = ctx.foldEvents(events);
+      // Corrupt a fold mid-segment: a phantom deploy folded directly,
+      // bypassing every dedupe layer — the drift a snapshot exists
+      // to repair.
+      const fold = ctx.real.factsBoard.createBoardFold();
+      for (const e of body) fold.apply(e);
+      fold.apply({ kind: 'apply', cell: 3, amount: 777777, actor: 'phantom' });
+      const drifted = fold.state.total !== truthBody.total;
+      // The snapshot (contract kind, keyed by seq) carries the
+      // authoritative per-tile totals; the fold must land EXACTLY.
+      fold.apply({
+        kind: 'snapshot',
+        tiles: truthBody.tiles.map((t) => ({ tile: t.tile, amount: t.amount, actors: t.actors })),
+        total: truthBody.total,
+      });
+      const reconciled = deepEqual(fold.state, truthBody);
+      fold.apply(settle);
+      const settleLands = deepEqual(fold.state, truthFull);
+      // Effects half: through the rebuilder, a snapshot ingested LIVE
+      // is applied with animation suppressed (state-only), while an
+      // ordinary event animates.
+      const flags = [];
+      const fold2 = ctx.real.factsBoard.createBoardFold();
+      const rb = ctx.real.lifecycle.createRebuilder({
+        initialState: {},
+        apply: (_s, e, o) => { flags.push({ kind: e.kind, animate: o.animate }); fold2.apply(e); },
+      });
+      rb.ingest({ segment: 'stream-6', seq: 0, kind: 'segment_open' });
+      rb.ingest({ segment: 'stream-6', seq: 1, kind: 'apply', cell: 0, amount: 100, actor: 'a' });
+      rb.ingest({ segment: 'stream-6', seq: 2, kind: 'snapshot', tiles: [{ tile: 0, amount: 100, actors: 1 }], total: 100 });
+      const snapFlag = flags.find((f) => f.kind === 'snapshot');
+      const applyFlag = flags.find((f) => f.kind === 'apply');
+      const effectsOk = snapFlag?.animate === false && applyFlag?.animate === true && fold2.state.total === 100;
+      const ok = drifted && reconciled && settleLands && effectsOk;
+      return {
+        status: ok ? 'PASS' : 'FAIL',
+        detail: `planted drift present before snapshot=${drifted}; after snapshot: fold deep-equals truth=${reconciled}; settle still lands exactly=${settleLands}; snapshot applied animate=${snapFlag?.animate} (bar false) vs apply animate=${applyFlag?.animate} (bar true)`,
       };
     },
   },
@@ -747,7 +795,7 @@ export const S2_CASES = [
       const ok = shared.n === 1 && tex.n === 1 && mat.n === 1;
       return {
         status: ok ? 'PASS' : 'FAIL',
-        detail: `dispose() calls after one disposeObject pass: shared geometry=${shared.n}, texture=${tex.n}, material=${mat.n} (bar: exactly 1 each) — disposeObject has no dedupe/ownership discipline; the registry path (S-1 D5) is the disciplined one`,
+        detail: `dispose() calls after one disposeObject pass: shared geometry=${shared.n}, texture=${tex.n}, material=${mat.n} (bar: exactly 1 each) — disposal-cycle marks make disposeObject ownership-aware; the registry path (S-1 D5) remains the other disciplined route`,
       };
     },
   },
@@ -776,16 +824,35 @@ export const S2_CASES = [
   {
     id: 'PROF-5', hole: 'D-2', title: 'runtime load probe — the tier re-derived from measured load',
     async run(ctx) {
-      // Pre-registered OPEN (RIG.md): detectProfile is a pure function
-      // of the environment; nothing in the artifact measures real load
-      // and re-derives the tier at runtime.
-      const govSrc = readFileSync(join(ctx.repoRoot, 'src/governor/governor.js'), 'utf8');
-      const profSrc = readFileSync(join(ctx.repoRoot, 'src/platform/profile.js'), 'utf8');
-      const probeExists = /requestAnimationFrame|performance\.now|measureLoad|loadProbe/.test(profSrc)
-        || /detectProfile/.test(govSrc);
+      // Stage-2 closure pass: the probe now exists (runLoadProbe in
+      // profile.js). Bars: a slow measurement downgrades the prior
+      // exactly one rung; a fast one leaves the prior standing; a
+      // fast probe NEVER upgrades a weak prior; the result reports
+      // { prior, probe, final }; the real benchmark runs bounded.
+      const P = ctx.real.profile;
+      const seekerEnv = { userAgent: SEEKER_UA, hardwareConcurrency: 8, deviceMemory: 8, webgl2: true, floatFramebuffer: true };
+      P.resetLoadProbe();
+      const slow = P.detectProfile(seekerEnv, { probe: { measureLoad: () => 1 } });
+      P.resetLoadProbe();
+      const fast = P.detectProfile(seekerEnv, { probe: { measureLoad: () => 1e9 } });
+      P.resetLoadProbe();
+      const weakEnv = { userAgent: 'Mozilla/5.0 (Linux; Android 10; Generic Phone) Mobile Safari/537.36', hardwareConcurrency: 2, deviceMemory: 2, webgl2: false };
+      const lowFast = P.detectProfile(weakEnv, { probe: { measureLoad: () => 1e9 } });
+      P.resetLoadProbe();
+      const t0 = Date.now();
+      const real = P.runLoadProbe({}, {});
+      const realMs = Date.now() - t0;
+      P.resetLoadProbe();
+      const slowOk = slow.prior.tier === 'seeker' && slow.probe.verdict === 'slow'
+        && slow.final.tier === 'low' && slow.final.probeDowngradedFrom === 'seeker'
+        && slow.final.pixelRatioCap === 1.25;
+      const fastOk = fast.prior.tier === 'seeker' && fast.probe.verdict === 'ok' && fast.final.tier === 'seeker';
+      const noUpgradeOk = lowFast.prior.tier === 'low' && lowFast.final.tier === 'low';
+      const realOk = real.measured === true && Number.isFinite(real.score) && real.score > 0 && realMs < 1000;
+      const ok = slowOk && fastOk && noUpgradeOk && realOk;
       return {
-        status: 'OPEN', expectedOpen: true,
-        detail: `runtime load probe present in the artifact: ${probeExists} — detectProfile(env) is a UA/capability prior only; no module measures load and re-derives the tier. D-2 stays OPEN: the governor's fps-driven ladder is the de-facto load response, which is a quality response, not a profile re-derivation`,
+        status: ok ? 'PASS' : 'FAIL',
+        detail: `slow stub: prior=${slow.prior.tier} → final=${slow.final.tier} (verdict ${slow.probe.verdict}, pixelRatioCap ${slow.final.pixelRatioCap}); fast stub: ${fast.prior.tier} → ${fast.final.tier} (prior stands); fast on weak prior: ${lowFast.prior.tier} → ${lowFast.final.tier} (never upgrades); real benchmark: score=${Math.round(real.score)} ops/ms, wall ${realMs}ms for a ${real.budgetMs}ms measured budget`,
       };
     },
   },
@@ -1062,7 +1129,7 @@ export const S2_CASES = [
     },
   },
   {
-    id: 'GATE-2', hole: 'C-1', title: 'gate: runtime-constructed remote URL (the D6 build at the S-2 layer)',
+    id: 'GATE-2', hole: 'C-1', title: 'runtime-constructed remote URL — static gate blind, runtime net-fence refuses',
     async run(ctx) {
       const dir = buildGateTree(ctx.repoRoot, 'GATE-2', (d) => {
         const host = ['cdn', 'example', 'invalid'].join('.');
@@ -1076,11 +1143,44 @@ export const S2_CASES = [
       });
       const res = ctx.runGate(dir);
       if (res.code !== 0 && res.output.includes('remote-texture')) {
-        return { status: 'PASS', detail: 'gate caught the runtime-constructed URL by name — C-1 residual closed at the gate layer' };
+        return { status: 'PASS', detail: 'gate caught the runtime-constructed URL by name — C-1 closed at the gate layer itself' };
       }
+      // The static layer is blind to the assembled URL (expected —
+      // that blindness is S-1 D6's confirmed signature). Stage-2
+      // closure: the runtime layer must refuse the very URL the
+      // smuggled module builds, assembled from parts exactly as the
+      // module assembles it, on every surface the fence wraps —
+      // while a local load passes through untouched.
+      const host = ['cdn', 'example', 'invalid'].join('.');
+      const url = 'https:' + '//' + host + '/tex/' + 'ctx' + '.png';
+      const calls = [];
+      class FakeWebSocket { constructor(u) { calls.push('ws:' + String(u)); } }
+      class FakeXHR { open(_m, u) { calls.push('xhr:' + String(u)); } }
+      const target = {
+        fetch: (u) => { calls.push('fetch:' + String(u)); return Promise.resolve({ ok: true }); },
+        WebSocket: FakeWebSocket,
+        XMLHttpRequest: FakeXHR,
+        location: { origin: 'https://title.example' },
+      };
+      const fence = ctx.real.netFence.createNetFence({ target });
+      fence.install();
+      let fetchRefused = false;
+      try { await target.fetch(url); } catch (e) { fetchRefused = e?.name === 'NetFenceRefusal'; }
+      let importRefused = false;
+      try { await fence.import(url); } catch (e) { importRefused = e?.name === 'NetFenceRefusal'; }
+      let wsRefused = false;
+      try { new target.WebSocket(url); } catch (e) { wsRefused = e?.name === 'NetFenceRefusal'; }
+      let xhrRefused = false;
+      try { new target.XMLHttpRequest().open('GET', url); } catch (e) { xhrRefused = e?.name === 'NetFenceRefusal'; }
+      const local = await target.fetch('/tex/local.png');
+      fence.uninstall();
+      const restored = target.WebSocket === FakeWebSocket && typeof target.fetch === 'function';
+      const ok = res.code === 0 && fetchRefused && importRefused && wsRefused && xhrRefused
+        && calls.length === 1 && calls[0] === 'fetch:/tex/local.png'
+        && fence.refusals.length === 4 && local.ok === true && restored;
       return {
-        status: 'OPEN', expectedOpen: true,
-        detail: `gate exit=${res.code} on a tree whose only remote fetch is runtime-constructed — the static scan cannot see it. C-1 RUNTIME LAYER STAYS OPEN (pre-registered): the mitigation of record is the runtime fence (assertLocalSource, PROF-4) + zero remote imports in the shipped tree, not the gate`,
+        status: ok ? 'PASS' : 'FAIL',
+        detail: `static gate exit=${res.code} on the smuggled tree (blind, as S-1 D6 proved); runtime fence on the assembled URL: fetch refused=${fetchRefused}, import refused=${importRefused}, WebSocket refused=${wsRefused}, XHR refused=${xhrRefused}; underlying network stubs called=${JSON.stringify(calls)} (bar: only the local fetch); refusals logged=${fence.refusals.length}/4; uninstall restores originals=${restored}`,
       };
     },
   },
@@ -1114,13 +1214,41 @@ export const S2_CASES = [
     },
   },
   {
-    id: 'GATE-5', hole: 'C-4', title: 'gate: runtime heap smoke',
+    id: 'GATE-5', hole: 'C-4', title: 'gate: rig heap evidence — verified present, fresh, and passing',
     async run(ctx) {
-      const gateSrc = readFileSync(join(ctx.repoRoot, 'tools', 'check-budgets.mjs'), 'utf8');
-      const hasHeapCheck = /process\.memoryUsage|performance\.memory|measureMemory/.test(gateSrc);
+      // Stage-2 closure: the gate still measures no live heap (it
+      // never could, honestly) — it VERIFIES the rig's measured
+      // LIFE-3 evidence. Four bars: fresh PASS evidence ships;
+      // missing, failing, or stale (> 14 days) evidence fails the
+      // gate BY NAME.
+      const resultsName = (d) => readdirSync(join(d, 'tools', 'rig')).find((f) => /^results-.+\.json$/.test(f));
+      const cleanDir = buildGateTree(ctx.repoRoot, 'GATE-5-clean');
+      const clean = ctx.runGate(cleanDir);
+      const missingDir = buildGateTree(ctx.repoRoot, 'GATE-5-missing', (d) => {
+        rmSync(join(d, 'tools', 'rig'), { recursive: true, force: true });
+      });
+      const missing = ctx.runGate(missingDir);
+      const failingDir = buildGateTree(ctx.repoRoot, 'GATE-5-failing', (d) => {
+        const p = join(d, 'tools', 'rig', resultsName(d));
+        const report = JSON.parse(readFileSync(p, 'utf8'));
+        report.s2.find((r) => r.id === 'LIFE-3').status = 'FAIL';
+        writeFileSync(p, JSON.stringify(report, null, 2));
+      });
+      const failing = ctx.runGate(failingDir);
+      const staleDir = buildGateTree(ctx.repoRoot, 'GATE-5-stale', (d) => {
+        const p = join(d, 'tools', 'rig', resultsName(d));
+        const t = new Date(Date.now() - 15 * 24 * 60 * 60 * 1000);
+        utimesSync(p, t, t);
+      });
+      const stale = ctx.runGate(staleDir);
+      const aOk = clean.code === 0 && clean.output.includes('LIFE-3');
+      const bOk = missing.code !== 0 && missing.output.includes('LIFE-3');
+      const cOk = failing.code !== 0 && failing.output.includes('LIFE-3');
+      const dOk = stale.code !== 0 && stale.output.includes('LIFE-3') && /STALE/.test(stale.output);
+      const ok = aOk && bOk && cOk && dOk;
       return {
-        status: 'OPEN', expectedOpen: true,
-        detail: `runtime heap measurement in the gate: ${hasHeapCheck} (the gate carries a JS-heap budget as declared data but never measures a live heap) — the CI gate is static-only; heap behaviour is proven at the rig layer (LIFE-3) and can only be proven on device for the real WebView. C-4 runtime layer stays OPEN (pre-registered)`,
+        status: ok ? 'PASS' : 'FAIL',
+        detail: `fresh PASS evidence: gate exit=${clean.code}, names LIFE-3=${clean.output.includes('LIFE-3')}; missing evidence: exit=${missing.code}, named=${missing.output.includes('LIFE-3')}; LIFE-3 marked FAIL: exit=${failing.code}, named=${failing.output.includes('LIFE-3')}; evidence 15 days old: exit=${stale.code}, named=${stale.output.includes('LIFE-3')}, stale called out=${/STALE/.test(stale.output)}`,
       };
     },
   },

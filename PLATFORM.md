@@ -55,7 +55,7 @@ come from.
 
 `node tools/platform-smoke.mjs` drives every module with test doubles
 (fake renderer, battery, element, timers, DOM) and asserts the logic —
-108 checks: ladder order + hysteresis + thermal proxy + level floor,
+121 checks: ladder order + hysteresis + thermal proxy + level floor,
 tier classification + external-source refusal + disposal, power-mode
 flips + hysteresis, pausable clock + non-animated history rebuild,
 raycast coalescing — plus the fix-pass proofs: facts-floor enforcement
@@ -64,7 +64,9 @@ lock + tier persistence + mode bias, fold freeze + DOM facts board
 rendered from a real fixture fold, version pinning, power proxy
 sensing + dwell, stream-barrier hold + degraded timeout, strobe
 limiter math, validation corpus, visibility debounce + cursor store,
-asset registry trap, float-FBO fallback naming, TV class. The scene
+asset registry trap, float-FBO fallback naming, TV class — plus the
+closure-pass proofs: disposal dedupe, load probe, BigInt fold,
+snapshot reconciliation, net fence. The scene
 shell is not required to run it. The budget gate additionally
 discriminates: with the facts-floor manifest removed it exits 1
 naming the hole; restored, it passes.
@@ -75,15 +77,22 @@ naming the hole; restored, it passes.
 then **S-1 discrimination** — eight planted-defect builds (mutations
 of the real modules) must each FAIL their probe with the predicted
 signature while the un-mutated control passes; S-2 runs only if S-1
-is fully green. Run of 2026-12-04: **S-1 8/8** (residue zero, pin
-unchanged after cleanup); **S-2 47 pass / 1 fail / 4 open / 1 not-run
-of 53**. The one failure is real: `disposeObject` re-disposes shared
-resources once per referencing node (D-3 residual, PROF-2). The four
-opens are pre-registered residuals — C-1 runtime layer (GATE-2), C-4
-gate heap smoke (GATE-5), D-2 runtime load probe (PROF-5), X-7
-aggregate fold past 2^53 (STREAM-5) — and the not-run is X-6 livery
-(DET-1: no derivation exists in this build). The rig proves logic;
-physics is the device plan's to prove (honesty clause below).
+is fully green. First run of 2026-12-04: **S-1 8/8** (residue zero,
+pin unchanged after cleanup); **S-2 47 pass / 1 fail / 4 open / 1
+not-run of 53** — the failure was `disposeObject` re-disposing shared
+resources once per referencing node (D-3 residual, PROF-2), and the
+four opens were the pre-registered residuals (C-1 runtime layer,
+C-4 gate heap evidence, D-2 runtime load probe, X-7 aggregate fold).
+**Closure pass, same day:** all five residuals were built and
+rig-proven — disposal-cycle dedupe (PROF-2), the net fence (GATE-2),
+gate-verified LIFE-3 heap evidence (GATE-5), the runtime load probe
+(PROF-5), BigInt fold accumulation (STREAM-5) — plus the L-3
+mid-segment `snapshot` event (new case STREAM-6). Re-run: **S-1 8/8;
+S-2 53 pass / 0 fail / 0 open / 1 not-run of 54**, the not-run being
+X-6 livery (DET-1: no derivation exists in this build — SHELL, and
+never reported as a pass). Eleven of twelve surfaces grade
+RIG-PROVEN; Determinism stays PARTIAL on DET-1 alone. The rig proves
+logic; physics is the device plan's to prove (honesty clause below).
 
 ## Honesty clause
 
@@ -169,15 +178,22 @@ here or in FRAMEWORK.md. **ACCEPTED** = stands, with the reason.
   degraded delivery with missing seqs named. Smoke-proven and
   stage-2 rig-proven (STREAM-3: a reorder storm delivers the settle
   whole; STREAM-2: the bounded wait degrades loudly).
-- **L-3** (divergence with no reconciliation) — **RIG** (residual
-  stands): the testable half is stage-2 rig-proven — STREAM-2 drops
-  20% of a segment and the board fold still lands on the
-  settlement's authoritative totals (the snap is the reconciliation
-  for the board). The contract half remains open: FEED_CONTRACT.md
-  carries no mid-segment `snapshot` event (a snapshot attaches to
-  `round_open` only), and close-time reconciliation for the *scene*
-  fold is still owed. Note the snap's scope, proven by S-1 D3: it
-  repairs the total, not per-tile amounts.
+- **L-3** (divergence with no reconciliation) — **FIXED-HERE**
+  (closure pass): two reconciliation layers. The settle snap
+  (stage-2 rig-proven — STREAM-2 drops 20% of a segment and the
+  board fold still lands on the settlement's authoritative totals;
+  note its scope, proven by S-1 D3: it repairs the total, not
+  per-tile amounts). And the mid-segment `snapshot` event, now in
+  FEED_CONTRACT.md: an optional contract event carrying the
+  authoritative per-tile aggregates at its seq; the board fold
+  reconciles from it exactly (amounts replace, winner/settled
+  untouched) and the lifecycle rebuilder applies snapshots with
+  animation suppressed even on the live path — state snaps, effects
+  never re-fire for a correction. Rig-proven by STREAM-6: a fold
+  corrupted by a planted phantom deploy deep-equals ground truth
+  after the snapshot, and the settle still lands exactly on the
+  reconciled fold. (The scene fold's own use of the event is the
+  title adapter's wiring: SHELL within this fix.)
 - **L-4** (resume replays/amputates the settlement) — **FIXED-HERE**:
   the resume rule is framework law (above): state, never effects;
   the rebuilder's suppressed-animation replay and the GL guard's
@@ -236,22 +252,32 @@ here or in FRAMEWORK.md. **ACCEPTED** = stands, with the reason.
   desktop-mode phone, unknown future handset, confident-UA/dead-GL)
   — every row lands its sane tier and particle path; capability
   overrides the UA prior for the path.
-- **D-2** (no runtime probe) — **RIG** (residual stands, confirmed
-  by the rig): PROF-5 verifies no runtime load probe exists in the
-  artifact — `detectProfile` is an environment prior only, and
-  nothing re-derives the tier from measured load. The governor's
-  fps-driven ladder is the de-facto load response; the specified
-  sub-second probe remains unbuilt.
-- **D-3** (dispose-on-reset frees shared furniture) — **FIXED-HERE**
-  with a residual: `createAssetRegistry` — ownership declared at
-  allocation; cycle disposal frees per-cycle assets only; disposing
-  a shared asset through the registry throws. Smoke-proven and
-  stage-2 rig-proven (S-1 D5). **Residual (rig PROF-2, FAIL):**
-  `disposeObject` — the duck-typed scene-graph teardown — has no
-  dedupe: a geometry/material/texture shared across N nodes is
-  disposed N times. Adopters route teardown through the registry /
-  disposal bag until `disposeObject` gains an ownership-aware
-  dedupe.
+- **D-2** (no runtime probe) — **FIXED-HERE** (closure pass):
+  `runLoadProbe()` in profile.js — a bounded boot-time
+  micro-benchmark (typed-array loop, 50 ms measured budget, runs
+  once, memoized) — and `detectProfile(env, { probe: true })`
+  returning `{ prior, probe, final }`: the measured verdict may
+  only DOWNGRADE the UA prior one rung, never upgrade it, and the
+  basis is reported, never hidden. Rig-proven by PROF-5 (slow stub
+  downgrades seeker→low with the low tier's budgets; fast stub
+  leaves the prior standing; fast on a weak prior never upgrades).
+  Honest residue: the slow threshold (2.5e5 ops/ms) is an ESTIMATE
+  — the rig's one real benchmark run, on a shared CI-class CPU,
+  scored ~7.5e4 ops/ms, which says nothing about a handset; the
+  per-class measurement plan must calibrate the threshold before a
+  title ships probed numbers as fact.
+- **D-3** (dispose-on-reset frees shared furniture) — **FIXED-HERE**:
+  `createAssetRegistry` — ownership declared at allocation; cycle
+  disposal frees per-cycle assets only; disposing a shared asset
+  through the registry throws. Smoke-proven and stage-2 rig-proven
+  (S-1 D5). The residual the first rig run caught (PROF-2, FAIL) is
+  closed in the closure pass: `disposeObject` is now
+  ownership-aware — disposal-cycle marks (a WeakMap keyed by
+  resource, advanced at the registry's/bag's cycle boundaries or by
+  `advanceDisposalCycle()`) make a geometry/material/texture shared
+  across N nodes dispose exactly once per cycle, across any number
+  of teardown passes. Rig-proven by PROF-2 (50 nodes, one shared
+  geometry/texture/material: exactly 1 dispose each).
 - **D-4** (float-FBO support assumed) — **FIXED-HERE**: the profile
   probes float-framebuffer support and names the path —
   `particlePath: 'gpu-fbo' | 'cpu-sprites'` — so behaviour survives
@@ -268,14 +294,21 @@ here or in FRAMEWORK.md. **ACCEPTED** = stands, with the reason.
   per-class framework obligation, inherited by every budget shipped.
 
 ### CI budget gate
-- **C-1** (gate watches dist; runtime loads anything) — **RIG**
-  (residual stands, demonstrated by the rig): the static layer is
-  stage-2 rig-proven (GATE-1: a literal remote URL fails the gate
-  by name). The runtime layer is proven ABSENT: S-1 D6 / GATE-2 —
-  a runtime-constructed remote URL passes the gate untouched. The
-  mitigation of record is the runtime fence (`assertLocalSource`,
-  PROF-4) plus zero remote imports in the shipped tree; the
-  built-page network-interception case remains unbuilt.
+- **C-1** (gate watches dist; runtime loads anything) —
+  **FIXED-HERE** (two layers): the static layer is stage-2
+  rig-proven (GATE-1: a literal remote URL fails the gate by name;
+  S-1 D6 confirms the scan is blind to a runtime-constructed URL —
+  that blindness is exactly why the second layer exists). The
+  runtime layer is `src/platform/net-fence.js` (closure pass):
+  installed at boot, it wraps fetch, XMLHttpRequest, WebSocket, and
+  EventSource and refuses any non-local URL at the moment of the
+  attempt, logging every refusal as a named `NetFenceRefusal`;
+  dynamic imports route through its documented hook
+  (`fence.import(spec)`). Rig-proven by GATE-2: the D6-style
+  assembled URL is refused on all four surfaces plus the import
+  hook, the underlying network is never touched, and a local load
+  passes through. `assertLocalSource` (PROF-4) remains the
+  asset-boundary check; the fence is the network boundary.
 - **C-2** (dependency balloon; the ratchet) — **FIXED-HERE**: the gate
   enforces a TOTAL dist budget and a per-file cap, both framework
   data; FRAMEWORK.md adds the friction rule — raising either requires
@@ -286,11 +319,16 @@ here or in FRAMEWORK.md. **ACCEPTED** = stands, with the reason.
   workflow job on the exact dist the deploy ships, stamps the
   framework version into it, and prints its sha256. Stage-2
   rig-proven (GATE-4: a stale stamp fails by name).
-- **C-4** (size is not cost) — **RIG** (residual stands): heap is
-  proven at the rig layer (LIFE-3: bounded retention, gc-forced
-  heap checkpoints flat), and GATE-5 confirms the gate itself
-  carries no runtime heap measurement — the headless runtime smoke
-  remains unbuilt, and real WebView heap is device-plan proof.
+- **C-4** (size is not cost) — **FIXED-HERE** (closure pass): the
+  gate still measures no live heap — it never could, honestly.
+  What it does now (gate section 5) is VERIFY the rig's measured
+  heap evidence: it reads the latest `tools/rig/results-*.json`
+  and fails the build when the LIFE-3 row is missing, stale
+  (> 14 days), or not PASS. Heap behaviour itself is proven at the
+  rig layer (LIFE-3: bounded retention, gc-forced heap checkpoints
+  flat); real WebView heap remains device-plan proof. Rig-proven
+  by GATE-5 in four directions: fresh PASS evidence ships; missing,
+  failing, and 15-day-old evidence each fail the gate by name.
 - **C-5** (lever list not gate-checked against the floor) —
   **FIXED-HERE**: gate section 3 validates the manifest, the lever
   wiring, the version pin, and scans framework sources for DATA
@@ -361,17 +399,19 @@ here or in FRAMEWORK.md. **ACCEPTED** = stands, with the reason.
   be a versioned spec with golden vectors asserted in the title's CI
   forever — an algorithm change is a major bump with a migration
   note, never a refactor.
-- **X-7** (JS numbers vs the integer promise) — **FIXED-HERE**
-  with a residual: the contract states its numeric envelope (safe
-  integers, string/BigInt above it, no float arithmetic on money
-  fields), and the validation layer enforces it at the boundary —
-  per-field enforcement is stage-2 rig-proven (STREAM-5, DET-3).
-  **Residual (STREAM-5, OPEN):** the board fold's AGGREGATE can
-  still round silently when in-envelope amounts sum past 2^53 —
-  per-field checks cannot see it. The mitigation of record is the
-  settle snap (L-3) for settled totals; an unsnapped running total
-  past 2^53 is not exact, and titles whose folds can approach it
-  must carry BigInt.
+- **X-7** (JS numbers vs the integer promise) — **FIXED-HERE**:
+  the contract states its numeric envelope (safe integers,
+  string/BigInt above it, no float arithmetic on money fields),
+  and the validation layer enforces it at the boundary — per-field
+  enforcement is stage-2 rig-proven (STREAM-5, DET-3). The
+  aggregate residual the first rig run confirmed (STREAM-5, OPEN)
+  is closed in the closure pass: the board fold now accumulates
+  in BigInt, so in-envelope amounts summing past 2^53 stay exact;
+  exposure is lossless — a Number inside the safe range, the exact
+  BigInt past it, never a rounded float. Rig-proven by STREAM-5:
+  (2^53−1) + 2 folds to exactly 9007199254740993, per-tile and in
+  total. The settle snap (L-3) remains as the second, independent
+  reconciliation.
 - **X-8** (TV treated as a resolution) — **FIXED-HERE**: TV is its
   own capability class in the profile (`tv` tier: remote input class,
   its own budgets), adopted or explicitly not adopted per title.

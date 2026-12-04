@@ -207,8 +207,9 @@ export const S1_CASES = [
       // smuggled tree — the static scan cannot see a runtime-
       // constructed URL. Confirming that signature IS the
       // discrimination: it proves the rig can demonstrate the C-1
-      // residual exactly where the spec says it lives. The hole
-      // itself stays OPEN (carried by GATE-2 / S-3), pre-registered.
+      // residual exactly where the spec says it lives. The runtime
+      // layer the residual pointed at is now built (net-fence) and
+      // is proven at the S-2 layer by GATE-2 (stage-2 closure pass).
       // The case FAILS only on unpredicted behaviour: the control
       // tree failing the gate, or the gate dying on the smuggled
       // tree for an unrelated reason.
@@ -224,7 +225,7 @@ export const S1_CASES = [
         return {
           status: 'PASS',
           expectedOpen: true,
-          detail: 'predicted signature CONFIRMED: gate exit=0 on the runtime-constructed remote import — the static scan is blind to it; C-1 runtime layer stays OPEN (GATE-2)',
+          detail: 'predicted signature CONFIRMED: gate exit=0 on the runtime-constructed remote import — the static scan is blind to it; the runtime layer is the net-fence, proven by GATE-2',
           control: clean.code, planted: smuggled.code,
         };
       }

@@ -70,13 +70,112 @@ function hasFloatFramebuffer(env) {
   }
 }
 
-// detectProfile(env?): env may inject { userAgent, navigator,
+// detectProfile(env?, opts?): env may inject { userAgent, navigator,
 // hardwareConcurrency, deviceMemory, webgl2, floatFramebuffer, document }
 // for testing; in the browser it reads the real navigator.
 // NOTE (hole D-1): the UA tier is a PRIOR, never a verdict — capability
-// probes (webgl2, float framebuffer, and the adopting title's runtime
-// load probe) refine it. The tier table is versioned framework data.
-export function detectProfile(env = {}) {
+// probes (webgl2, float framebuffer, and the runtime load probe below)
+// refine it. The tier table is versioned framework data.
+//
+// HOLE ANSWERED: D-2 — the runtime load probe. A UA string cannot
+// feel a hot SoC, a tired battery saver, or a bottom-bin part wearing
+// a flagship's name, so detectProfile accepts opts.probe: a bounded
+// boot-time micro-benchmark (runLoadProbe) measures real typed-array
+// throughput once, and the measured verdict may only DOWNGRADE the
+// prior — a fast probe never talks a weak prior up. With opts.probe
+// the result is { prior, probe, final } so the basis of the shipped
+// tier is never hidden; without it, the plain prior profile returns
+// (the shape every existing caller uses).
+export function detectProfile(env = {}, opts = {}) {
+  const prior = profileFromEnv(env);
+  if (!opts.probe) return prior;
+  const probeOpts = typeof opts.probe === 'object' && opts.probe !== null ? opts.probe : {};
+  const probe = runLoadProbe(env, probeOpts);
+  const downTier = TIER_DOWNGRADE[prior.tier] ?? prior.tier;
+  const final = probe.verdict === 'slow' && downTier !== prior.tier
+    ? { ...prior, ...TIER_DEFAULTS[downTier], tier: downTier, probeDowngradedFrom: prior.tier }
+    : prior;
+  return { prior, probe, final };
+}
+
+// One rung down the capability ladder. `low` is the floor; a TV that
+// measures slow lands on the low budgets rather than its own row —
+// the budgets are the conservative part of the tv row, and a slow TV
+// needs conservative budgets more than it needs its own.
+const TIER_DOWNGRADE = { desktop: 'seeker', seeker: 'low', low: 'low', tv: 'low' };
+
+const LOAD_PROBE_DEFAULTS = {
+  budgetMs: 50,
+  // ESTIMATE (honesty clause): healthy handsets clear ~1e6 simple
+  // typed-array ops/ms in a JIT loop; a throttled or bottom-tier part
+  // falls well under 2.5e5. The measurement plan revises this number
+  // per device class; it is a starting value, not a fact.
+  slowBelowOpsPerMs: 250000,
+};
+
+let cachedLoadProbe = null;
+
+// Forget the memoized probe (tests, and a title that re-probes after
+// a deliberate thermal event). The probe otherwise runs ONCE.
+export function resetLoadProbe() {
+  cachedLoadProbe = null;
+}
+
+// runLoadProbe(env?, opts?) → { score, budgetMs, slowBelowOpsPerMs,
+// verdict: 'ok' | 'slow', measured: true }. The default measurement
+// is a typed-array accumulate loop in chunks, clock-checked between
+// chunks and hard-stopped at budgetMs of measured time (plus at most
+// one chunk of overshoot). Tests and titles may inject the
+// measurement itself (opts.measureLoad / env.measureLoad → ops/ms)
+// and the clock (opts.now / env.now). Memoized: the benchmark runs
+// once per boot unless resetLoadProbe() is called.
+export function runLoadProbe(env = {}, opts = {}) {
+  if (cachedLoadProbe && !opts.fresh) return cachedLoadProbe;
+  const budgetMs = opts.budgetMs ?? LOAD_PROBE_DEFAULTS.budgetMs;
+  const slowBelow = opts.slowBelowOpsPerMs ?? LOAD_PROBE_DEFAULTS.slowBelowOpsPerMs;
+  const now = typeof opts.now === 'function' ? opts.now
+    : typeof env.now === 'function' ? env.now
+      : () => (typeof performance !== 'undefined' && typeof performance.now === 'function'
+        ? performance.now()
+        : Date.now());
+  const measure = typeof opts.measureLoad === 'function' ? opts.measureLoad
+    : typeof env.measureLoad === 'function' ? env.measureLoad : null;
+  let score;
+  if (measure) {
+    score = measure();
+  } else {
+    const buf = new Float64Array(8192);
+    for (let i = 0; i < buf.length; i++) buf[i] = i * 0.5 + 1;
+    let ops = 0;
+    let sink = 0;
+    const start = now();
+    let elapsed = 0;
+    const CHUNK = 4096;
+    let guard = 0;
+    while (elapsed < budgetMs && guard < 2000) {
+      for (let r = 0; r < CHUNK; r++) {
+        sink += buf[r] * 1.0000001 + r;
+      }
+      ops += CHUNK;
+      guard += 1;
+      elapsed = now() - start;
+      if (!Number.isFinite(sink)) sink = 0; // keep the loop un-elidable and the sum finite
+    }
+    score = ops / Math.max(elapsed, 0.01);
+    if (!Number.isFinite(score) || score < 0) score = 0;
+  }
+  const result = {
+    score,
+    budgetMs,
+    slowBelowOpsPerMs: slowBelow,
+    verdict: score < slowBelow ? 'slow' : 'ok',
+    measured: true,
+  };
+  cachedLoadProbe = result;
+  return result;
+}
+
+function profileFromEnv(env = {}) {
   const nav = env.navigator ?? (typeof navigator !== 'undefined' ? navigator : {});
   const ua = String(env.userAgent ?? nav.userAgent ?? '');
   const cores = env.hardwareConcurrency ?? nav.hardwareConcurrency ?? 4;
@@ -122,19 +221,44 @@ export function assertLocalSource(source) {
   return source;
 }
 
+// Disposal-cycle marks (D-3 residual, closed in the stage-2 closure
+// pass): every resource disposeObject frees is marked with the
+// current disposal cycle in a WeakMap, and disposeObject never
+// disposes a marked resource again in the same cycle — a geometry,
+// material, or texture shared across N nodes is freed EXACTLY ONCE,
+// however many nodes reference it and however many teardown passes
+// run. The cycle advances at the framework's own cycle boundaries
+// (asset-registry disposeCycle(), disposal-bag disposeAll()) or when
+// a title calls advanceDisposalCycle() at a teardown boundary of its
+// own. Marks are weak: the bookkeeping never retains a resource.
+const disposalMarks = new WeakMap();
+let disposalCycle = 0;
+
+export function advanceDisposalCycle() {
+  disposalCycle += 1;
+  return disposalCycle;
+}
+
 // Free every GPU resource under a scene-graph root (duck-typed traversal:
 // geometry.dispose, material.dispose, and any texture found on a material).
+// Ownership-aware: shared resources are disposed once per cycle (above).
 export function disposeObject(root) {
   if (!root || typeof root.traverse !== 'function') return;
+  const freeOnce = (resource) => {
+    if (!resource || typeof resource.dispose !== 'function') return;
+    if (disposalMarks.get(resource) === disposalCycle) return;
+    disposalMarks.set(resource, disposalCycle);
+    resource.dispose();
+  };
   root.traverse((node) => {
-    if (node.geometry && typeof node.geometry.dispose === 'function') node.geometry.dispose();
+    freeOnce(node.geometry);
     const materials = Array.isArray(node.material) ? node.material : node.material ? [node.material] : [];
     for (const material of materials) {
       for (const key of Object.keys(material)) {
         const value = material[key];
-        if (value && value.isTexture && typeof value.dispose === 'function') value.dispose();
+        if (value && value.isTexture) freeOnce(value);
       }
-      if (typeof material.dispose === 'function') material.dispose();
+      freeOnce(material);
     }
   });
 }
@@ -184,6 +308,7 @@ export function createAssetRegistry() {
     disposeCycle() {
       for (const asset of perCycle) free(asset);
       perCycle.clear();
+      advanceDisposalCycle();
     },
     get counts() {
       return { shared: shared.size, perCycle: perCycle.size };
@@ -210,6 +335,7 @@ export function createDisposalBag() {
         else if (item && typeof item.dispose === 'function') item.dispose();
       }
       items.clear();
+      advanceDisposalCycle();
     },
     get size() {
       return items.size;

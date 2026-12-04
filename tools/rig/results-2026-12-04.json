@@ -1,5 +1,5 @@
 {
-  "artifactPin": "69037fc2f1fd7811d46c2ddaf4b480718969ecd873127fa569278168f44048a8",
+  "artifactPin": "2c820d676657406126b37acd975df9c49bd96c31cd089c87e6f1e2962c70cc62",
   "pinFiles": [
     "FEED_CONTRACT.md",
     "src/facts-floor.manifest.json",
@@ -9,6 +9,7 @@
     "src/platform/gl-guard.js",
     "src/platform/input.js",
     "src/platform/lifecycle.js",
+    "src/platform/net-fence.js",
     "src/platform/power.js",
     "src/platform/profile.js",
     "src/platform/stream-barrier.js",
@@ -53,7 +54,7 @@
       "control": 28930,
       "planted": 57860,
       "hashes": {
-        "src/platform/lifecycle.js": "bc938e480e1bf1a68b6708175373ae705cc29169266cece7a8a547548c1f9ccf"
+        "src/platform/lifecycle.js": "d4ae35ac47fd174622b1010f330bf6a367cce6cfccf33b21648b316319010b5f"
       }
     },
     {
@@ -73,7 +74,7 @@
         "settled": true
       },
       "hashes": {
-        "src/platform/lifecycle.js": "ee3d4f3734c8f906dc95093c784b46bd8598c04e26209f1e9099ac006bbb953a"
+        "src/platform/lifecycle.js": "7f6fcbec9c1219ce3e68ef16579b681561479ddfb419e2ba05a97dfa12ae0f3e"
       }
     },
     {
@@ -93,7 +94,7 @@
         "trapThrew": false
       },
       "hashes": {
-        "src/platform/profile.js": "73e7f01689bb484a94edb83925c87bb015147fcbdec6936d2535d32c8e076074"
+        "src/platform/profile.js": "6b166cf45d4598caf2e12160ebbc377bf24623da43df5765206048ab4eff9f1a"
       }
     },
     {
@@ -102,7 +103,7 @@
       "title": "smuggled remote import (runtime-constructed URL) vs the CI gate",
       "status": "PASS",
       "expectedOpen": true,
-      "detail": "predicted signature CONFIRMED: gate exit=0 on the runtime-constructed remote import — the static scan is blind to it; C-1 runtime layer stays OPEN (GATE-2)",
+      "detail": "predicted signature CONFIRMED: gate exit=0 on the runtime-constructed remote import — the static scan is blind to it; the runtime layer is the net-fence, proven by GATE-2",
       "control": 0,
       "planted": 0
     },
@@ -284,9 +285,15 @@
       "id": "STREAM-5",
       "hole": "X-7",
       "title": "numeric envelope — per-field exactness, aggregate fold past 2^53",
-      "status": "OPEN",
-      "expectedOpen": true,
-      "detail": "per-field envelope enforced (2^53−1 accepted, 2^53 rejected); aggregate fold total=9007199254740992 vs BigInt truth 9007199254740993 — the fold rounds silently past 2^53: X-7 aggregate residual CONFIRMED OPEN (the settle snap is the mitigation of record)"
+      "status": "PASS",
+      "detail": "per-field ok=true, aggregate exact=true, per-tile exact=true (fold total 9007199254740993 vs BigInt truth 9007199254740993) — the fold accumulates in BigInt; exposure is Number in-envelope, exact BigInt past it"
+    },
+    {
+      "id": "STREAM-6",
+      "hole": "L-3",
+      "title": "mid-segment snapshot — a corrupted fold reconciles exactly, effects never re-fire",
+      "status": "PASS",
+      "detail": "planted drift present before snapshot=true; after snapshot: fold deep-equals truth=true; settle still lands exactly=true; snapshot applied animate=false (bar false) vs apply animate=true (bar true)"
     },
     {
       "id": "LIFE-1",
@@ -362,8 +369,8 @@
       "id": "PROF-2",
       "hole": "D-3",
       "title": "disposeObject — shared geometry across 50 nodes freed exactly once",
-      "status": "FAIL",
-      "detail": "dispose() calls after one disposeObject pass: shared geometry=50, texture=50, material=50 (bar: exactly 1 each) — disposeObject has no dedupe/ownership discipline; the registry path (S-1 D5) is the disciplined one"
+      "status": "PASS",
+      "detail": "dispose() calls after one disposeObject pass: shared geometry=1, texture=1, material=1 (bar: exactly 1 each) — disposal-cycle marks make disposeObject ownership-aware; the registry path (S-1 D5) remains the other disciplined route"
     },
     {
       "id": "PROF-3",
@@ -383,9 +390,8 @@
       "id": "PROF-5",
       "hole": "D-2",
       "title": "runtime load probe — the tier re-derived from measured load",
-      "status": "OPEN",
-      "expectedOpen": true,
-      "detail": "runtime load probe present in the artifact: false — detectProfile(env) is a UA/capability prior only; no module measures load and re-derives the tier. D-2 stays OPEN: the governor's fps-driven ladder is the de-facto load response, which is a quality response, not a profile re-derivation"
+      "status": "PASS",
+      "detail": "slow stub: prior=seeker → final=low (verdict slow, pixelRatioCap 1.25); fast stub: seeker → seeker (prior stands); fast on weak prior: low → low (never upgrades); real benchmark: score=172142 ops/ms, wall 48ms for a 50ms measured budget"
     },
     {
       "id": "IN-1",
@@ -482,10 +488,9 @@
     {
       "id": "GATE-2",
       "hole": "C-1",
-      "title": "gate: runtime-constructed remote URL (the D6 build at the S-2 layer)",
-      "status": "OPEN",
-      "expectedOpen": true,
-      "detail": "gate exit=0 on a tree whose only remote fetch is runtime-constructed — the static scan cannot see it. C-1 RUNTIME LAYER STAYS OPEN (pre-registered): the mitigation of record is the runtime fence (assertLocalSource, PROF-4) + zero remote imports in the shipped tree, not the gate"
+      "title": "runtime-constructed remote URL — static gate blind, runtime net-fence refuses",
+      "status": "PASS",
+      "detail": "static gate exit=0 on the smuggled tree (blind, as S-1 D6 proved); runtime fence on the assembled URL: fetch refused=true, import refused=true, WebSocket refused=true, XHR refused=true; underlying network stubs called=[\"fetch:/tex/local.png\"] (bar: only the local fetch); refusals logged=4/4; uninstall restores originals=true"
     },
     {
       "id": "GATE-3",
@@ -504,10 +509,9 @@
     {
       "id": "GATE-5",
       "hole": "C-4",
-      "title": "gate: runtime heap smoke",
-      "status": "OPEN",
-      "expectedOpen": true,
-      "detail": "runtime heap measurement in the gate: false (the gate carries a JS-heap budget as declared data but never measures a live heap) — the CI gate is static-only; heap behaviour is proven at the rig layer (LIFE-3) and can only be proven on device for the real WebView. C-4 runtime layer stays OPEN (pre-registered)"
+      "title": "gate: rig heap evidence — verified present, fresh, and passing",
+      "status": "PASS",
+      "detail": "fresh PASS evidence: gate exit=0, names LIFE-3=true; missing evidence: exit=1, named=true; LIFE-3 marked FAIL: exit=1, named=true; evidence 15 days old: exit=1, named=true, stale called out=true"
     },
     {
       "id": "GATE-6",

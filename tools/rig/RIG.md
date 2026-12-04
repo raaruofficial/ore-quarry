@@ -294,3 +294,45 @@ here so the results can be read against what actually ran.
    isolating G-2 (the same isolation GOV-5/12/13 use); the trend
    interaction is real and is covered by GOV-1/GOV-10. S-1 re-run
    in full after the change.
+
+---
+
+## Addendum — stage-2 closure pass, 2026-12-04 (later the same day)
+
+The frozen bars above stand. What changed is the ARTIFACT: the five
+residuals the first run left open were built, and three cases whose
+frozen text pre-registered an expected OPEN now assert the closed
+behaviour. The changes are recorded here, not edited into the bars:
+
+- **PROF-2** (was the run's one FAIL): `disposeObject` gained
+  disposal-cycle dedupe. The bar is unchanged (exactly 1 each); the
+  artifact now meets it.
+- **STREAM-5**: the bar always allowed PASS (it recorded OPEN only
+  while the aggregate rounded). The fold now accumulates in BigInt;
+  the case also asserts the per-tile total is exact.
+- **GATE-2**: was "expected OPEN" because the runtime layer did not
+  exist. It now exists (`src/platform/net-fence.js`); the case keeps
+  the static-blindness half (gate exit 0 on the smuggled tree) and
+  adds the runtime half: the assembled URL refused on fetch, the
+  import hook, WebSocket, and XHR, with the network never touched.
+- **GATE-5**: was "expected OPEN" (the gate measured no heap). The
+  gate now verifies the rig's LIFE-3 evidence (gate section 5);
+  the case asserts all four directions — fresh PASS ships, missing /
+  failing / 15-day-old evidence each fail the gate by name.
+- **PROF-5**: was "expected OPEN" (no probe existed). The probe now
+  exists (`runLoadProbe`); the case asserts downgrade-only
+  semantics against stubbed measurements plus a bounded real run.
+- **STREAM-6** (new case, L-3): the mid-segment `snapshot` event —
+  a planted-corrupted fold reconciles exactly, the settle still
+  lands, and a snapshot ingested live applies with animation
+  suppressed. Added by this pass; the frozen list's STREAM-2 covers
+  the settle-snap half of L-3 only.
+- **S-1 D6** is untouched in logic; its detail text now names the
+  net-fence (via GATE-2) as the runtime layer its signature points
+  at, instead of "stays OPEN".
+
+Closure run: **S-1 8/8; S-2 53 pass / 0 fail / 0 open / 1 not-run
+of 54** (DET-1 remains NOT-RUN — no livery derivation exists in
+this build; it must never be reported as a pass). Artifact pin for
+the closure run is in RESULTS_2026-12-04.md (16 files — the fence
+joined the pinned set).

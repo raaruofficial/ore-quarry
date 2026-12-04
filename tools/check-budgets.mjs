@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // check-budgets.mjs — Seeker Platform Framework CI budget gate.
 //
-// Four checks, all honest about what they can and cannot see:
+// Five checks, all honest about what they can and cannot see:
 //
 //  1. SOURCE SCAN — no external asset loads anywhere under src/. The
 //     framework's hard rule is procedural/emissive imagery generated
@@ -20,6 +20,10 @@
 //     and the artifact's hash is printed: if the gate cannot name the
 //     shipped artifact's hash, it has not run (hole C-3). A pin on the
 //     known-bad registry fails the build.
+//  5. RIG HEAP EVIDENCE (hole C-4) — the gate measures no live heap;
+//     it verifies the rig's measured LIFE-3 evidence exists, is fresh
+//     (<= 14 days), and passed. Missing, stale, or failing evidence
+//     fails the build: no shipping on an unmeasured heap claim.
 //
 // What this script deliberately does NOT claim: draw calls, visible
 // triangles, GPU/CPU frame time, scene memory and JS heap are RUNTIME
@@ -188,6 +192,51 @@ if (distPresent) {
   console.log(`  ok    framework ${stamp.version} stamped; artifact sha256 ${hash.digest('hex')}`);
 } else {
   console.log(`  warn  framework ${FRAMEWORK_VERSION} — no dist/ to stamp (build first)`);
+}
+
+// --- 5. rig heap evidence (C-4) ----------------------------------------------
+// The gate does not measure a live heap — it never could, honestly.
+// What it does instead (stage-2 closure pass): it VERIFIES the rig's
+// measured heap evidence. LIFE-3 (24h firehose, gc-forced heap
+// checkpoints) is the framework's heap proof at the logic layer; the
+// gate fails when that evidence is missing, stale (> 14 days), or
+// failing — a title may not ship on a heap claim nobody has measured
+// lately. Real WebView heap remains the device plan's to prove.
+console.log('[budget-gate] verifying rig heap evidence (LIFE-3)…');
+const rigDir = join(root, 'tools', 'rig');
+const STALE_MS = 14 * 24 * 60 * 60 * 1000;
+const resultFiles = existsSync(rigDir)
+  ? readdirSync(rigDir)
+    .filter((f) => /^results-.+\.json$/.test(f))
+    .map((f) => join(rigDir, f))
+  : [];
+if (resultFiles.length === 0) {
+  fail('no rig results found under tools/rig/ — the LIFE-3 heap evidence is MISSING; run `node tools/rig/run-rig.mjs` before shipping (C-4)');
+} else {
+  const latest = resultFiles
+    .map((f) => ({ f, mtime: statSync(f).mtimeMs }))
+    .sort((a, b) => b.mtime - a.mtime)[0];
+  const ageDays = (Date.now() - latest.mtime) / (24 * 60 * 60 * 1000);
+  if (Date.now() - latest.mtime > STALE_MS) {
+    fail(`rig heap evidence is STALE: ${relative(root, latest.f)} is ${ageDays.toFixed(1)} days old (> 14) — re-run the rig (C-4)`);
+  } else {
+    let report = null;
+    try {
+      report = JSON.parse(readFileSync(latest.f, 'utf8'));
+    } catch (err) {
+      fail(`rig results ${relative(root, latest.f)} do not parse: ${err.message} (C-4)`);
+    }
+    if (report) {
+      const life3 = (report.s2 ?? []).find((r) => r.id === 'LIFE-3');
+      if (!life3) {
+        fail(`rig results ${relative(root, latest.f)} carry no LIFE-3 row — the heap evidence is MISSING (C-4)`);
+      } else if (life3.status !== 'PASS') {
+        fail(`rig heap evidence LIFE-3 is ${life3.status}, not PASS — the heap case must pass before shipping (C-4)`);
+      } else if (failures === 0) {
+        ok(`LIFE-3 heap evidence PASS in ${relative(root, latest.f)} (${ageDays.toFixed(1)} days old, within the 14-day freshness bar)`);
+      }
+    }
+  }
 }
 
 // --- runtime reminders (never measured here) --------------------------------

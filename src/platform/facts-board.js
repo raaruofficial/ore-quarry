@@ -31,7 +31,22 @@ export const BOARD_EVENT = Object.freeze({
   APPLY: 'apply',
   SETTLE: 'segment_settle',
   HIGHLIGHT: 'highlight',
+  SNAPSHOT: 'snapshot',
 });
+
+// The fold accumulates in BigInt (hole X-7's aggregate residual,
+// closed in the stage-2 closure pass): per-field amounts are still
+// admitted only inside the safe-integer envelope, but their SUM is
+// exact at any size — two in-envelope amounts can no longer round
+// silently past 2^53. Exposure is lossless in both directions: a
+// total inside the safe range is handed out as the Number it always
+// was; past the range it is handed out as the exact BigInt, never as
+// a rounded float.
+const MAX_SAFE_BIG = 9007199254740991n; // 2^53 − 1
+function exposeAmount(v) {
+  if (v == null) return null;
+  return v <= MAX_SAFE_BIG && v >= -MAX_SAFE_BIG ? Number(v) : v;
+}
 
 // createBoardFold({ cells }) — cells = number of board cells (25 for a
 // 5×5 board). apply(event) folds one event:
@@ -40,6 +55,13 @@ export const BOARD_EVENT = Object.freeze({
 //   { kind:'segment_settle', cell, totalAmount,
 //     cellAmount, actorCount? }                      → winner + snap
 //   { kind:'highlight', cell, amount, label? }       → post-settle mark
+//   { kind:'snapshot', tiles: [{tile, amount,
+//     actors?}], total? }                            → mid-segment
+//     reconciliation (L-3): the snapshot's per-tile totals are
+//     authoritative and replace the accumulated ones; winner,
+//     settled, and highlight are untouched, and a snapshot never
+//     fires effects (the rebuilder applies it with animation
+//     suppressed — it is a correction, not an event in the story).
 // Amounts are integers in the title's smallest unit; the fold never
 // does float arithmetic on them.
 export function createBoardFold({ cells = 25 } = {}) {
@@ -48,8 +70,8 @@ export function createBoardFold({ cells = 25 } = {}) {
   function freshState(segment) {
     return {
       segment,
-      tiles: Array.from({ length: cells }, (_, tile) => ({ tile, amount: 0, actors: 0 })),
-      total: 0,
+      tiles: Array.from({ length: cells }, (_, tile) => ({ tile, amount: 0n, actors: 0 })),
+      total: 0n,
       winner: null,
       winnerAmount: null,
       winnerActors: null,
@@ -58,9 +80,24 @@ export function createBoardFold({ cells = 25 } = {}) {
     };
   }
 
+  function snapshot() {
+    // Hand out a copy without the fold's private actor sets, with
+    // amounts exposed losslessly (Number in-envelope, BigInt past it).
+    return {
+      segment: state.segment,
+      tiles: state.tiles.map((t) => ({ tile: t.tile, amount: exposeAmount(t.amount), actors: t.actors })),
+      total: exposeAmount(state.total),
+      winner: state.winner,
+      winnerAmount: exposeAmount(state.winnerAmount),
+      winnerActors: state.winnerActors,
+      highlight: state.highlight,
+      settled: state.settled,
+    };
+  }
+
   return {
     apply(event) {
-      if (!event || typeof event !== 'object') return state;
+      if (!event || typeof event !== 'object') return snapshot();
       switch (event.kind) {
         case BOARD_EVENT.OPEN:
           state = freshState(event.segment ?? null);
@@ -70,13 +107,13 @@ export function createBoardFold({ cells = 25 } = {}) {
           if (!Number.isInteger(cell) || cell < 0 || cell >= cells) break;
           if (!Number.isSafeInteger(event.amount)) break;
           const tile = state.tiles[cell];
-          tile.amount += event.amount;
-          state.total += event.amount;
+          tile.amount += BigInt(event.amount);
+          state.total += BigInt(event.amount);
           if (event.actor != null) {
             tile._actors ??= new Set();
             if (!tile._actors.has(event.actor)) {
               tile._actors.add(event.actor);
-              tile.actors = tile._actors.size;
+              tile.actors = (tile._actorBase ?? 0) + tile._actors.size;
             }
           }
           break;
@@ -86,12 +123,40 @@ export function createBoardFold({ cells = 25 } = {}) {
           state.winner = Number.isInteger(event.cell) ? event.cell : null;
           // Snap to the settlement's authoritative figures (L-3): the
           // accumulated fold is a cache, the close is the truth.
-          if (Number.isSafeInteger(event.totalAmount)) state.total = event.totalAmount;
+          if (Number.isSafeInteger(event.totalAmount)) state.total = BigInt(event.totalAmount);
           if (state.winner != null && Number.isSafeInteger(event.cellAmount)) {
-            state.tiles[state.winner].amount = event.cellAmount;
-            state.winnerAmount = event.cellAmount;
+            state.tiles[state.winner].amount = BigInt(event.cellAmount);
+            state.winnerAmount = BigInt(event.cellAmount);
           }
           if (Number.isInteger(event.actorCount)) state.winnerActors = event.actorCount;
+          break;
+        }
+        case BOARD_EVENT.SNAPSHOT: {
+          // Mid-segment reconciliation (L-3): replace the accumulated
+          // per-tile totals with the snapshot's authoritative ones.
+          // Amounts reconcile EXACTLY; an actors count, when the
+          // snapshot carries one, is adopted as the new base and the
+          // seen-set restarts from it (a re-apply by an already
+          // counted actor can overcount actors until the settle snap
+          // — the money never drifts, the headcount is best-effort
+          // between snapshots).
+          if (Array.isArray(event.tiles)) {
+            for (const entry of event.tiles) {
+              if (!entry || !Number.isInteger(entry.tile) || entry.tile < 0 || entry.tile >= cells) continue;
+              if (!Number.isSafeInteger(entry.amount)) continue;
+              const tile = state.tiles[entry.tile];
+              tile.amount = BigInt(entry.amount);
+              if (Number.isInteger(entry.actors) && entry.actors >= 0) {
+                tile._actorBase = entry.actors;
+                tile._actors = new Set();
+                tile.actors = entry.actors;
+              }
+            }
+          }
+          if (Number.isSafeInteger(event.total)) state.total = BigInt(event.total);
+          else if (Array.isArray(event.tiles)) {
+            state.total = state.tiles.reduce((acc, t) => acc + t.amount, 0n);
+          }
           break;
         }
         case BOARD_EVENT.HIGHLIGHT: {
@@ -105,18 +170,14 @@ export function createBoardFold({ cells = 25 } = {}) {
         default:
           break;
       }
-      return state;
+      return snapshot();
     },
     reset(segment = null) {
       state = freshState(segment);
-      return state;
+      return snapshot();
     },
     get state() {
-      // Hand out a copy without the fold's private actor sets.
-      return {
-        ...state,
-        tiles: state.tiles.map(({ tile, amount, actors }) => ({ tile, amount, actors })),
-      };
+      return snapshot();
     },
   };
 }
