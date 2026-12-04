@@ -24,6 +24,8 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npm run build
+      - name: Platform budget gate (Seeker Platform Framework)
+        run: node tools/check-budgets.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

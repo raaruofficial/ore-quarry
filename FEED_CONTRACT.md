@@ -33,12 +33,22 @@ Every event is one JSON object:
 - `t` — event time, milliseconds since epoch. Live form: wall clock.
   Replay form: the recording's own clock (see Replay form).
 - `seq` — strictly increasing sequence number within a round, starting at 0.
-  Consumers apply events in `seq` order and may drop duplicates by
-  `(round, seq)`.
+  Consumers **must** apply events idempotently and **must** dedupe on
+  `(round, seq)` (framework hole L-1: "may" licensed double-counted
+  totals). In framework titles the dedupe lives in the framework's feed
+  layer, not in each consumer, so no consumer can opt out by accident.
+  Settlement-class events (`round_close`, `motherlode`) additionally
+  pass the framework's stream barrier: they are not applied until
+  `seq` is contiguous for the round, or the barrier's bounded wait
+  expires and the settlement is flagged degraded (hole L-2).
 
 Amounts are integers in the smallest unit named by the field (`lamports`
 for SOL, `ore_atomic` for ORE, where 1 ORE = 1e11 atomic). No floats for
-money, ever.
+money, ever. **Numeric envelope (hole X-7):** every amount must be a
+safe integer (≤ 2^53 − 1) in its named unit; adapters must reject — or
+carry as string/BigInt — anything above the envelope, and consumers
+must never do float arithmetic on money fields. The framework's
+validation layer enforces this at the feed boundary.
 
 ## Event kinds
 
@@ -83,12 +93,32 @@ A motherlode struck on the winning tile. Emitted immediately after the
 | `tile` | int | 0–24, equals the round's `winning_tile` |
 | `amount_ore_atomic` | int | motherlode size |
 
+### `snapshot`
+
+OPTIONAL, mid-round. The adapter's authoritative per-tile state for the
+round at this `seq` — the reconciliation event (framework hole L-3).
+A consumer whose accumulated fold has drifted (a dropped or duplicated
+event its dedupe could not see) replaces its per-tile totals with the
+snapshot's and continues; the snapshot is a correction, not a moment in
+the story, so consumers apply it as STATE ONLY — it never re-fires
+effects, eruptions, or animations. It is not settlement-class: it does
+not pass the stream barrier, and it never carries winner information.
+Adapters emit it sparingly (on reconnect, on a detected gap, or on a
+slow cadence), never as a substitute for the `deploy` stream.
+
+| field | type | meaning |
+|---|---|---|
+| `tiles` | aggregate[25] | per-tile aggregates (below) at this `seq` |
+| `total_deployed_lamports` | int | round total across all tiles at this `seq` |
+
 ## Per-tile aggregates
 
 A snapshot object an adapter may attach to `round_open` (as `tiles`, the
 state the round opened with — normally all zero) and that the scene
-maintains incrementally from `deploy` events. Consumers never receive a
-mid-round snapshot in the live form; they accumulate.
+maintains incrementally from `deploy` events. Consumers accumulate from
+the event stream; a mid-round `snapshot` event (above) may additionally
+arrive in the live form as a reconciliation point, and where it does,
+its aggregates are authoritative over the accumulated ones.
 
 ```json
 { "tile": 7, "deployed_lamports": 125000000, "miner_count": 13 }
