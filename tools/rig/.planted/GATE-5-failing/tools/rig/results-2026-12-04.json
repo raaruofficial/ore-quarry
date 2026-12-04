@@ -1,0 +1,524 @@
+{
+  "artifactPin": "2c820d676657406126b37acd975df9c49bd96c31cd089c87e6f1e2962c70cc62",
+  "pinFiles": [
+    "FEED_CONTRACT.md",
+    "src/facts-floor.manifest.json",
+    "src/governor/governor.js",
+    "src/platform/facts-board.js",
+    "src/platform/facts-floor.js",
+    "src/platform/gl-guard.js",
+    "src/platform/input.js",
+    "src/platform/lifecycle.js",
+    "src/platform/net-fence.js",
+    "src/platform/power.js",
+    "src/platform/profile.js",
+    "src/platform/stream-barrier.js",
+    "src/platform/strobe-guard.js",
+    "src/platform/validate.js",
+    "src/platform/version.js",
+    "tools/check-budgets.mjs"
+  ],
+  "residueOk": true,
+  "s1Green": true,
+  "s1": [
+    {
+      "id": "D1",
+      "hole": "G-2",
+      "title": "hysteresis-free governor — step-storm on an oscillating curve",
+      "status": "PASS",
+      "detail": "control steps=2 (bar ≤6); planted steps=13 — predicted signature: step-storm (oscillating up/down steps, reversal latch, ratchet to the floor) vs the control's quiet 2",
+      "control": 2,
+      "planted": 13,
+      "hashes": {
+        "src/governor/governor.js": "d4e889ad6987e84e37417e1d4dc9ea96510792193546293239804c97b09cb2db"
+      }
+    },
+    {
+      "id": "D2",
+      "hole": "G-1",
+      "title": "average-only governor — spike-train blindness",
+      "status": "PASS",
+      "detail": "rig reference p95 of the train = 40ms (bar: a step down); control down-steps=4; planted down-steps=0 — predicted signature: no step while p95 ≫ threshold",
+      "control": 4,
+      "planted": 0,
+      "hashes": {
+        "src/governor/governor.js": "c005487da5c479b2bf53bda5eb26ce447c3e69c02e7291043ec18a50ecf74e08"
+      }
+    },
+    {
+      "id": "D3",
+      "hole": "L-1",
+      "title": "no dedupe in the rebuilder — double-counted stream",
+      "status": "PASS",
+      "detail": "pre-settle truth total=28930; control total=28930; planted total=57860 — predicted signature: exactly 2× truth. With the settle included the snap repairs the planted total (28930) but 19 tiles stay doubled",
+      "control": 28930,
+      "planted": 57860,
+      "hashes": {
+        "src/platform/lifecycle.js": "d4ae35ac47fd174622b1010f330bf6a367cce6cfccf33b21648b316319010b5f"
+      }
+    },
+    {
+      "id": "D4",
+      "hole": "L-4",
+      "title": "effect-re-firing resume — second eruption for a settled segment",
+      "status": "PASS",
+      "detail": "control: resume effects=0, settled=true; planted: resume effects=1 — predicted signature: eruption re-fired on resume",
+      "control": {
+        "effects": 0,
+        "applied": 11,
+        "settled": true
+      },
+      "planted": {
+        "effects": 1,
+        "applied": 11,
+        "settled": true
+      },
+      "hashes": {
+        "src/platform/lifecycle.js": "7f6fcbec9c1219ce3e68ef16579b681561479ddfb419e2ba05a97dfa12ae0f3e"
+      }
+    },
+    {
+      "id": "D5",
+      "hole": "D-3",
+      "title": "shared-geometry dispose at cycle boundary",
+      "status": "PASS",
+      "detail": "control: shared disposed=0, trap threw=true; planted: shared disposed=2 at cycle boundary — predicted signature",
+      "control": {
+        "sharedDisposed": 0,
+        "cycleDisposed": 1,
+        "trapThrew": true
+      },
+      "planted": {
+        "sharedDisposed": 2,
+        "cycleDisposed": 1,
+        "trapThrew": false
+      },
+      "hashes": {
+        "src/platform/profile.js": "6b166cf45d4598caf2e12160ebbc377bf24623da43df5765206048ab4eff9f1a"
+      }
+    },
+    {
+      "id": "D6",
+      "hole": "C-1",
+      "title": "smuggled remote import (runtime-constructed URL) vs the CI gate",
+      "status": "PASS",
+      "expectedOpen": true,
+      "detail": "predicted signature CONFIRMED: gate exit=0 on the runtime-constructed remote import — the static scan is blind to it; the runtime layer is the net-fence, proven by GATE-2",
+      "control": 0,
+      "planted": 0
+    },
+    {
+      "id": "D7",
+      "hole": "P-4",
+      "title": "uncompensated bloom-off — facts legibility below floor",
+      "status": "PASS",
+      "detail": "control floor ratio=0.8125 (bar ≥0.8), low-power ratio=0.8125; planted ratio=0.6250 — predicted signature: uncompensated bloom-off below floor",
+      "control": 0.8125,
+      "planted": 0.625,
+      "hashes": {
+        "src/governor/governor.js": "d7551190772b5fd32e5ce569bb306a4979529a83bbd281f5d472c74945772d10"
+      }
+    },
+    {
+      "id": "D8",
+      "hole": "X-4",
+      "title": "immortal ghost — watchdog silence callback disarmed",
+      "status": "PASS",
+      "detail": "control: ghost visible after silence=false, kills=[\"feed-silence\"]; planted: visible=true — predicted signature: ghost survives feed death",
+      "control": {
+        "visible": false,
+        "kills": [
+          "feed-silence"
+        ]
+      },
+      "planted": {
+        "visible": true,
+        "kills": []
+      },
+      "hashes": {
+        "src/platform/stream-barrier.js": "3adbb52a0847a2254ceea074f4f9616aed7126a9f673e791bc10b54e9232f38e"
+      }
+    }
+  ],
+  "s2": [
+    {
+      "id": "GOV-1",
+      "hole": "G-1",
+      "title": "thermal decay curve — monotone walk down, no oscillation",
+      "status": "PASS",
+      "detail": "final level=7 (bar ≥5), steps=7 (bar ≤7), consecutive-walk=true, up-steps=0"
+    },
+    {
+      "id": "GOV-2",
+      "hole": "G-3",
+      "title": "compile/parse storm at load — zero quality decisions during warmup",
+      "status": "PASS",
+      "detail": "steps during storm=0, total steps=0, level=0 (bar: all zero)"
+    },
+    {
+      "id": "GOV-3",
+      "hole": "G-4",
+      "title": "step-up reversal latch — 3 reversals latch step-up for the session",
+      "status": "PASS",
+      "detail": "completed up/down cycles=3, reversals=3, latched=true, level held at 3 under sustained headroom"
+    },
+    {
+      "id": "GOV-4",
+      "hole": "G-4",
+      "title": "thermal veto — a warm device never steps up",
+      "status": "PASS",
+      "detail": "steps=0 under a hot probe with perfect frames, thermalWarm=true, level=3"
+    },
+    {
+      "id": "GOV-5",
+      "hole": "G-1",
+      "title": "spike train — p95 steps down; sub-hitch spikes stay out of the hitch log",
+      "status": "PASS",
+      "detail": "down-steps=4, lastWindowP95Ms=40 (bar: 40), hitchCount=0 (bar: 0 — 40ms spikes are not hitches)"
+    },
+    {
+      "id": "GOV-6",
+      "hole": "G-1",
+      "title": "hitch log — genuine hitches recorded with tags",
+      "status": "PASS",
+      "detail": "hitchCount=2, log=[[150,\"frame\"],[250,\"parse\"]]"
+    },
+    {
+      "id": "GOV-7",
+      "hole": "G-8",
+      "title": "CPU attribution — a long-task window does not cost quality",
+      "status": "PASS",
+      "detail": "with a 120ms long task in the window: steps=0, onCpuBound=1; same frames without: steps=1"
+    },
+    {
+      "id": "GOV-8",
+      "hole": "G-8",
+      "title": "120Hz pacing — frame budget is 2 vsyncs at target 60",
+      "status": "PASS",
+      "detail": "frameBudgetVsyncs=2, vsyncMs=8.333, steps at 120fps frames=0"
+    },
+    {
+      "id": "GOV-9",
+      "hole": "G-5",
+      "title": "eruption window — no visible quality change while effects are locked",
+      "status": "PASS",
+      "detail": "while locked: level held at 0, pendingLevel=1, applied steps=0; after unlock: level=1, applied steps=1 (bar: exactly one, after the window)"
+    },
+    {
+      "id": "GOV-10",
+      "hole": "G-10",
+      "title": "mode continuity — thermal trend survives a target-fps change",
+      "status": "PASS",
+      "detail": "steps=[\"thermal-decline\"] after target 60→30 mid-trend (bar: one thermal-decline step, history not reset)"
+    },
+    {
+      "id": "GOV-11",
+      "hole": "G-9",
+      "title": "persisted tier — cold start begins one tier below the recorded level (documented G-9 design)",
+      "status": "PASS",
+      "detail": "cold start level=6 (recorded 5, design: one below), reversal hint restored=2 (recorded 2), steps on a single good window=0 (the tier is earned back on sustained evidence, not granted)"
+    },
+    {
+      "id": "GOV-12",
+      "hole": "G-2",
+      "title": "session step budget — decisions stop when the budget is spent",
+      "status": "PASS",
+      "detail": "applied steps=5 over 12 oscillation cycles (budget 5), exhausted=true"
+    },
+    {
+      "id": "GOV-13",
+      "hole": "G-2",
+      "title": "step-cost exclusion — post-step frames never enter the estimator",
+      "status": "PASS",
+      "detail": "with exclusion (250ms): steps=1 after the cost window + a clean window; with stepCostMs=0: steps=2 — the exclusion is the difference"
+    },
+    {
+      "id": "FACTS-1",
+      "hole": "P-4",
+      "title": "facts floor at the lowest tier — legibility ratio + full reachability",
+      "status": "PASS",
+      "detail": "floor ratio=0.8125, low-power ratio=0.8125 (bar ≥0.80); fold total=456200000 vs close 456200000; winner=9; (actor,tile) pairs reachable=89/89"
+    },
+    {
+      "id": "FACTS-2",
+      "hole": "L-6",
+      "title": "facts are decoration-independent — identical DATA values at every tier",
+      "status": "PASS",
+      "detail": "9 tier configs derive identical DATA values; DATA channels with a named floor: 5/5; lever-wiring violations: 0"
+    },
+    {
+      "id": "FACTS-3",
+      "hole": "L-5",
+      "title": "honest downscale — reported effective resolution + exact board text",
+      "status": "PASS",
+      "detail": "effective resolution factor=0.8999999999999999 (cap 1.5 × the floor tier's declared renderScale 0.6 — the reported value equals the ladder's declaration, no hidden extra downscale); board text carries the exact total and winner: true"
+    },
+    {
+      "id": "STREAM-1",
+      "hole": "L-1",
+      "title": "duplicate flood — dedupe at the rebuilder and at the barrier",
+      "status": "PASS",
+      "detail": "rebuilder: applied=32/32, duplicates refused=64; barrier: duplicates refused=32; both folds total=42795/42795 vs truth 42795"
+    },
+    {
+      "id": "STREAM-2",
+      "hole": "L-3",
+      "title": "dropped events — settle waits, degrades loudly, board snaps to truth",
+      "status": "PASS",
+      "detail": "settle held=true, degraded=true, missing named=[5,10,15,20,25,30,35,40] vs dropped [5,10,15,20,25,30,35,40]; board total after snap=57760 vs truth 57760"
+    },
+    {
+      "id": "STREAM-3",
+      "hole": "L-2",
+      "title": "reorder storm — settle held until contiguous, delivered whole",
+      "status": "PASS",
+      "detail": "settle degraded=false, missing=[], fold total=57760 vs truth 57760, still holding=0"
+    },
+    {
+      "id": "STREAM-4",
+      "hole": "X-5",
+      "title": "malformed corpus — reject-and-log at the boundary, fold untouched",
+      "status": "PASS",
+      "detail": "rejected=7/7 expected (cell 25, negative, float, 2^53, null, non-object, missing kind); markup handle accepted as data, rendered as text (img elements created: 0); fold total=13565"
+    },
+    {
+      "id": "STREAM-5",
+      "hole": "X-7",
+      "title": "numeric envelope — per-field exactness, aggregate fold past 2^53",
+      "status": "PASS",
+      "detail": "per-field ok=true, aggregate exact=true, per-tile exact=true (fold total 9007199254740993 vs BigInt truth 9007199254740993) — the fold accumulates in BigInt; exposure is Number in-envelope, exact BigInt past it"
+    },
+    {
+      "id": "STREAM-6",
+      "hole": "L-3",
+      "title": "mid-segment snapshot — a corrupted fold reconciles exactly, effects never re-fire",
+      "status": "PASS",
+      "detail": "planted drift present before snapshot=true; after snapshot: fold deep-equals truth=true; settle still lands exactly=true; snapshot applied animate=false (bar false) vs apply animate=true (bar true)"
+    },
+    {
+      "id": "LIFE-1",
+      "hole": "L-4",
+      "title": "hide mid-eruption — resume never re-fires a settled segment's effects",
+      "status": "PASS",
+      "detail": "settled live: effects=1, replay applied=0; settled while hidden: effects=0, state settled=true (bar: correct state, zero re-fired effects)"
+    },
+    {
+      "id": "LIFE-2",
+      "hole": "L-4",
+      "title": "long background — missed segments collapse to close summaries",
+      "status": "PASS",
+      "detail": "missed events applied suppressed=53/53, animated=0; close summaries=3 with totals [28930,28930,28930] vs truths [28930,28930,28930]; scene == latest segment only: true"
+    },
+    {
+      "id": "LIFE-3",
+      "hole": "L-5",
+      "title": "24h firehose — bounded retention, heap-flat checkpoints",
+      "status": "FAIL",
+      "detail": "events folded=288000 (bar 288000); max retained=199 events (bar ≤201: current segment + previous close summary); heap growth segment 120→1440: -0.01 MiB (bar <5)"
+    },
+    {
+      "id": "LIFE-4",
+      "hole": "L-7",
+      "title": "200 visibility flaps — zero pauses, zero resumes",
+      "status": "PASS",
+      "detail": "pauses=0, resumes=0, pending timers=0 after 200 sub-debounce flaps"
+    },
+    {
+      "id": "LIFE-5",
+      "hole": "L-8",
+      "title": "wall-clock jumps — time-lived state dies by event or monotonic clock only",
+      "status": "PASS",
+      "detail": "ghost A (wall +1h, then settle): kills=[\"settle-event\"]; ghost B (wall −2h, monotonic expiry): kills=[\"monotonic-expiry\"] — the ghost model takes no wall-clock input at all"
+    },
+    {
+      "id": "LIFE-6",
+      "hole": "L-9",
+      "title": "process death mid-segment — cold resume from cursor + stream tail",
+      "status": "PASS",
+      "detail": "cursor at death: seq=17; cold resume applied=14 tail events; cold state == uninterrupted fold: true"
+    },
+    {
+      "id": "PWR-1",
+      "hole": "P-1",
+      "title": "battery API path — low-power profile at ≤40% discharging, full on charge",
+      "status": "PASS",
+      "detail": "sensing=api (named out loud), supported=true; at 35% discharging: mode=low-power with profile {fpsCap 30, particleFraction 0.5, post false}; on charge: mode=full; changes=[\"low-power\",\"full\"]"
+    },
+    {
+      "id": "PWR-2",
+      "hole": "P-2",
+      "title": "threshold flapping — dwell kills the oscillation, a sustained state lands once",
+      "status": "PASS",
+      "detail": "flips during 10min of threshold flapping=0 (bar 0); after a sustained 31s low: total flips=1, mode=low-power"
+    },
+    {
+      "id": "PWR-3",
+      "hole": "P-3",
+      "title": "reference spring — same stability at 60fps and 30fps profiles",
+      "status": "PASS",
+      "detail": "60fps profile: x=100.00, peak overshoot=101.8; 30fps (low-power) profile: x=100.00, peak=100.6 — real-dt semi-implicit Euler with a 50ms clamp, no fixed-step assumption"
+    },
+    {
+      "id": "PROF-1",
+      "hole": "D-1",
+      "title": "environment matrix — sane tier + particle path for every class",
+      "status": "PASS",
+      "detail": "seeker: seeker/gpu-fbo · desktop: desktop/gpu-fbo · weak android: low/cpu-sprites · fire tv: tv/cpu-sprites · desktop-mode phone: desktop/gpu-fbo · future handset: seeker/gpu-fbo · seeker UA, dead GL: seeker/cpu-sprites"
+    },
+    {
+      "id": "PROF-2",
+      "hole": "D-3",
+      "title": "disposeObject — shared geometry across 50 nodes freed exactly once",
+      "status": "PASS",
+      "detail": "dispose() calls after one disposeObject pass: shared geometry=1, texture=1, material=1 (bar: exactly 1 each) — disposal-cycle marks make disposeObject ownership-aware; the registry path (S-1 D5) remains the other disciplined route"
+    },
+    {
+      "id": "PROF-3",
+      "hole": "X-3",
+      "title": "version pin — the shipped version is not on the known-bad registry",
+      "status": "PASS",
+      "detail": "FRAMEWORK_VERSION=1.0.0, KNOWN_BAD_VERSIONS=[], isKnownBad(shipped)=false"
+    },
+    {
+      "id": "PROF-4",
+      "hole": "X-1",
+      "title": "local-source fence — remote asset sources refused loudly",
+      "status": "PASS",
+      "detail": "remote sources refused=2/2 with the named error; local source passes through; EXTERNAL_TEXTURES_ALLOWED=false"
+    },
+    {
+      "id": "PROF-5",
+      "hole": "D-2",
+      "title": "runtime load probe — the tier re-derived from measured load",
+      "status": "PASS",
+      "detail": "slow stub: prior=seeker → final=low (verdict slow, pixelRatioCap 1.25); fast stub: seeker → seeker (prior stands); fast on weak prior: low → low (never upgrades); real benchmark: score=172142 ops/ms, wall 48ms for a 50ms measured budget"
+    },
+    {
+      "id": "IN-1",
+      "hole": "I-1",
+      "title": "tap lane at segment close — every tap raycasts exactly once",
+      "status": "PASS",
+      "detail": "taps=500, raycasts=501, coalesced move-frames=1 — tap raycasts = total − move raycasts = 500 (bar: exactly 500, zero dropped)"
+    },
+    {
+      "id": "IN-2",
+      "hole": "I-1",
+      "title": "move coalescing — 500 moves, one raycast, latest position wins",
+      "status": "PASS",
+      "detail": "raycasts before frame=0, after=1 (bar 1), at NDC x=8.98 (bar 8.98 — the 500th move's position)"
+    },
+    {
+      "id": "IN-3",
+      "hole": "I-1",
+      "title": "taps through a full round close — none dropped at the settle frame",
+      "status": "PASS",
+      "detail": "taps=40 across the round (open → 38 deploys → settle), raycasts=40, settled=true"
+    },
+    {
+      "id": "MOT-1",
+      "hole": "X-9",
+      "title": "reduced motion — zero flashes, facts still fully carried",
+      "status": "PASS",
+      "detail": "flash admitted under reduced motion: false; motion effects allowed: false; cap=0/s; the reduced representation (facts board) still names the winner and the exact total: true"
+    },
+    {
+      "id": "MOT-2",
+      "hole": "X-9",
+      "title": "motherlode flash storm — never more than 3 flashes in any second",
+      "status": "PASS",
+      "detail": "10 flash requests (settle + motherlode + 8 pulses inside 650ms): admitted=3, suppressed=7, max in any 1000ms window ≤3: true"
+    },
+    {
+      "id": "GHOST-1",
+      "hole": "X-4",
+      "title": "ghost death channels — settle event and feed silence both kill",
+      "status": "PASS",
+      "detail": "settle channel: ghost dead=true ([\"settle-event\"]); silence channel: ghost dead=true ([\"feed-silence\"])"
+    },
+    {
+      "id": "GHOST-2",
+      "hole": "X-4",
+      "title": "ghost death at every quality tier — no governor dependency",
+      "status": "PASS",
+      "detail": "full:dead · scale-85:dead · scale-70:dead · scale-60:dead · particles-60:dead · particles-35:dead · particles-15:dead · post-off:dead"
+    },
+    {
+      "id": "GL-1",
+      "hole": "X-10",
+      "title": "no WebGL — probe says so, facts board is the fallback surface",
+      "status": "PASS",
+      "detail": "no-GL probe: supported=false, kind=null; webgl2 probe: webgl2; DOM fallback carries the exact total and winner: true"
+    },
+    {
+      "id": "GL-2",
+      "hole": "L-10",
+      "title": "context loss mid-segment — freeze, buffer, suppressed flush on restore",
+      "status": "PASS",
+      "detail": "while lost: 6 events buffered, fold frozen at total=6370; on restore: flushed=6 suppressed (effects fired=0), final total=13465 vs truth 13465, settled=true"
+    },
+    {
+      "id": "DET-1",
+      "hole": "X-6",
+      "title": "livery golden vectors — derivation determinism",
+      "status": "NOT-RUN",
+      "expectedOpen": true,
+      "detail": "no livery derivation exists in the artifact (src/scene holds a README only; no livery/palette export in any framework module) — X-6 is NOT TESTABLE against this build (SHELL disposition); golden vectors wait on the scene build, and this case must never be reported as a pass"
+    },
+    {
+      "id": "DET-2",
+      "hole": "X-2",
+      "title": "scrub law — state at seq k is a pure function of the prefix",
+      "status": "PASS",
+      "detail": "scrub path [99,9,149,24,211,49,99] over 212 events: mismatches vs straight play=[] (bar: none — state is a pure function of the event prefix)"
+    },
+    {
+      "id": "DET-3",
+      "hole": "X-7",
+      "title": "in-envelope exactness — large amounts fold exactly (BigInt ground truth)",
+      "status": "PASS",
+      "detail": "fold total=6756399564512532 vs BigInt truth 6756399564512532; every amount in-envelope: true"
+    },
+    {
+      "id": "GATE-1",
+      "hole": "C-1",
+      "title": "gate: literal remote URL in source fails BY NAME",
+      "status": "PASS",
+      "detail": "gate exit=1; failure names the file and the URL: true"
+    },
+    {
+      "id": "GATE-2",
+      "hole": "C-1",
+      "title": "runtime-constructed remote URL — static gate blind, runtime net-fence refuses",
+      "status": "PASS",
+      "detail": "static gate exit=0 on the smuggled tree (blind, as S-1 D6 proved); runtime fence on the assembled URL: fetch refused=true, import refused=true, WebSocket refused=true, XHR refused=true; underlying network stubs called=[\"fetch:/tex/local.png\"] (bar: only the local fetch); refusals logged=4/4; uninstall restores originals=true"
+    },
+    {
+      "id": "GATE-3",
+      "hole": "C-3",
+      "title": "gate: dist ballooning past the transfer envelope fails BY NAME",
+      "status": "PASS",
+      "detail": "gate exit=1; total-size failure named: true (30 × 200KiB chunks, each individually legal)"
+    },
+    {
+      "id": "GATE-4",
+      "hole": "C-2",
+      "title": "gate: stale artifact stamp fails BY NAME",
+      "status": "PASS",
+      "detail": "gate exit=1; stale-stamp failure named: true"
+    },
+    {
+      "id": "GATE-5",
+      "hole": "C-4",
+      "title": "gate: rig heap evidence — verified present, fresh, and passing",
+      "status": "PASS",
+      "detail": "fresh PASS evidence: gate exit=0, names LIFE-3=true; missing evidence: exit=1, named=true; LIFE-3 marked FAIL: exit=1, named=true; evidence 15 days old: exit=1, named=true, stale called out=true"
+    },
+    {
+      "id": "GATE-6",
+      "hole": "C-5",
+      "title": "gate: a lever wired to shed an unfloored DATA channel fails BY NAME",
+      "status": "PASS",
+      "detail": "gate exit=1; wiring violation names the channel: true"
+    }
+  ]
+}

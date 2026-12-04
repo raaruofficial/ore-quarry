@@ -5,17 +5,214 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>ORE Quarry — a living 3D visual of ORE rounds</title>
     <style>
-      html, body { margin: 0; height: 100%; background: #050505; overflow: hidden; }
+      /* Brand tokens — the ORE family's "Obsidian & Ore" system of
+         record (~/workspace/design-tokens/TOKENS_OF_RECORD.md):
+         tokens before components, per the UI library discipline. */
+      :root {
+        --bg: #0B0A08;
+        --surface: #161310;
+        --raised: #1E1913;
+        --variant: #221D16;
+        --vein: #2A2115;
+        --edge: #2E2820;
+        --amber: #F0A832;
+        --amber-bright: #FFB84D;
+        --bronze: #8A5A1B;
+        --gem: #37E0D8;
+        --gem-dim: #1B4A47;
+        --text: #F2EDE4;
+        --muted: #C4BBA9;
+        --faint: #8E8471;
+        --error: #FF7A72;
+        --confirmed: #3ECF8E;
+        --radius: 10px;
+        --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+      html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; font-family: var(--font); color: var(--text); }
       #app { position: fixed; inset: 0; }
+      #app canvas { display: block; }
+      #flash {
+        position: fixed; inset: 0; background: #fff7e8; opacity: 0;
+        pointer-events: none; transition: opacity 90ms linear; z-index: 40;
+      }
+      .panel {
+        background: color-mix(in srgb, var(--surface) 88%, transparent);
+        border: 1px solid var(--edge);
+        border-radius: var(--radius);
+        backdrop-filter: blur(6px);
+      }
+      /* --- top bar ------------------------------------------------ */
+      #hud-top {
+        position: fixed; top: 10px; left: 10px; right: 10px; z-index: 20;
+        display: flex; align-items: center; gap: 14px; padding: 8px 12px;
+      }
+      .brand { font-weight: 700; letter-spacing: 0.14em; font-size: 15px; color: var(--amber-bright); white-space: nowrap; }
+      .badge {
+        font-size: 10px; letter-spacing: 0.08em; color: var(--bg); background: var(--amber);
+        border-radius: 4px; padding: 2px 6px; margin-left: 8px; vertical-align: 2px; font-weight: 700;
+      }
+      .badge.silent { background: var(--error); }
+      .badge.replay { background: var(--gem); }
+      #mode-tabs { display: flex; gap: 6px; }
+      button {
+        font: 600 12px/1 var(--font); color: var(--muted); background: var(--variant);
+        border: 1px solid var(--edge); border-radius: 8px; padding: 7px 11px; cursor: pointer;
+      }
+      button:hover { color: var(--text); border-color: var(--bronze); }
+      button.active { color: var(--bg); background: var(--amber); border-color: var(--amber); }
+      button:disabled { opacity: 0.45; cursor: not-allowed; }
+      .chip[aria-pressed="true"] { color: var(--bg); background: var(--gem); border-color: var(--gem); }
+      .toggles { display: flex; gap: 6px; margin-left: auto; }
+      .diag { font: 11px var(--mono); color: var(--faint); white-space: nowrap; }
+      /* --- facts panel --------------------------------------------- */
+      #facts {
+        position: fixed; top: 64px; right: 10px; width: 248px; z-index: 15;
+        padding: 12px 14px; max-height: calc(100% - 220px); overflow: auto;
+      }
+      #facts h2, #inspector h2, #console-dock h2 {
+        margin: 0 0 8px; font-size: 11px; letter-spacing: 0.14em; color: var(--amber);
+        text-transform: uppercase; font-weight: 700;
+      }
+      .fact-row { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; font-size: 12.5px; color: var(--muted); }
+      .fact-row strong { color: var(--text); font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
+      .banner {
+        margin: 8px 0; padding: 8px 10px; border-radius: 8px; font-size: 12.5px; font-weight: 700;
+        background: var(--vein); color: var(--amber-bright); border: 1px solid var(--bronze);
+      }
+      .banner.motherlode { background: var(--gem-dim); color: var(--gem); border-color: var(--gem); }
+      #facts-tiles { list-style: none; margin: 8px 0 0; padding: 0; }
+      #facts-tiles li {
+        display: flex; justify-content: space-between; gap: 8px; padding: 4px 6px;
+        font-size: 12px; color: var(--muted); border-radius: 6px; cursor: pointer;
+        font-variant-numeric: tabular-nums;
+      }
+      #facts-tiles li:hover { background: var(--variant); color: var(--text); }
+      #facts-tiles li.winner { background: var(--vein); color: var(--amber-bright); }
+      .fineprint { font-size: 10.5px; color: var(--faint); margin: 10px 0 0; line-height: 1.45; }
+      /* --- inspector ------------------------------------------------ */
+      #inspector {
+        position: fixed; left: 10px; bottom: 10px; width: 264px; z-index: 15; padding: 12px 14px;
+      }
+      #inspector-body { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+      #inspector-body .who { color: var(--text); font-weight: 700; font-size: 13.5px; }
+      #inspector-body .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+      /* --- transport -------------------------------------------------- */
+      #transport {
+        position: fixed; left: 50%; transform: translateX(-50%); bottom: 10px; z-index: 16;
+        display: flex; align-items: center; gap: 10px; padding: 9px 12px; font-size: 12px; color: var(--muted);
+      }
+      #transport input[type="range"] { width: 240px; accent-color: var(--amber); }
+      #transport select, #console-dock select, #console-dock input {
+        background: var(--variant); color: var(--text); border: 1px solid var(--edge);
+        border-radius: 6px; padding: 5px 6px; font: 12px var(--font);
+      }
+      #tp-time { font-variant-numeric: tabular-nums; font-family: var(--mono); font-size: 11.5px; white-space: nowrap; }
+      /* --- NIGHTSHIFT console dock ------------------------------------- */
+      #console-dock {
+        position: fixed; right: 10px; bottom: 10px; width: 264px; z-index: 15; padding: 12px 14px;
+      }
+      #console-dock h2 { color: var(--gem); }
+      .lock-note { font-size: 11px; line-height: 1.5; color: var(--muted); margin: 0 0 8px; }
+      #console-dock label { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); padding: 3px 0; gap: 8px; }
+      #cs-run { width: 100%; margin-top: 8px; }
+      #cs-sim { width: 100%; margin-top: 6px; color: var(--gem); border-color: var(--gem-dim); }
+      .sim-out { font-size: 11.5px; line-height: 1.55; color: var(--muted); margin: 8px 0 0; }
+      #console-ev { margin: 4px 0; }
+      /* --- GL-loss facts board ------------------------------------------ */
+      #gl-board {
+        position: fixed; inset: 0; z-index: 30; background: var(--bg); overflow: auto; padding: 18px;
+      }
+      #gl-board .facts-board { max-width: 720px; margin: 0 auto; }
+      #gl-board .facts-board-header { display: flex; justify-content: space-between; font-weight: 700; color: var(--amber-bright); padding: 8px 0; }
+      #gl-board .facts-board-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+      #gl-board .facts-tile { background: var(--surface); border: 1px solid var(--edge); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--muted); }
+      #gl-board .facts-tile-amount { color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; }
+      #gl-board .facts-tile-winner { border-color: var(--amber); background: var(--vein); }
+      #gl-board .facts-board-footer { padding: 10px 0; color: var(--amber-bright); font-weight: 700; display: flex; gap: 16px; }
+      #gl-board-note { max-width: 720px; margin: 0 auto 10px; color: var(--faint); font-size: 12px; }
+      /* --- misc ---------------------------------------------------------- */
       #label {
-        position: fixed; left: 12px; bottom: 12px; color: #ffb000;
-        font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
-        letter-spacing: 0.04em; pointer-events: none; white-space: pre-line;
+        position: fixed; left: 12px; top: 64px; z-index: 10; color: var(--faint);
+        font: 11px/1.6 var(--mono); letter-spacing: 0.02em; pointer-events: none; white-space: pre-line;
+      }
+      @media (max-width: 900px) {
+        #facts { display: none; }
+        #inspector { width: 210px; }
+        #transport input[type="range"] { width: 120px; }
+        .diag { display: none; }
       }
     </style>
   </head>
   <body>
     <div id="app"></div>
+    <div id="flash"></div>
+
+    <header id="hud-top" class="panel">
+      <div class="brand">ORE QUARRY<span id="feed-badge" class="badge">LIVE · FIXTURE FEED</span></div>
+      <nav id="mode-tabs" aria-label="Tenant mode">
+        <button data-mode="live" class="tab active">Present</button>
+        <button data-mode="replay" class="tab">Past · Replay</button>
+      </nav>
+      <div class="toggles">
+        <button id="toggle-ghost" class="chip" aria-pressed="false">Ghost layer</button>
+        <button id="toggle-console" class="chip" aria-pressed="false">Shift console</button>
+        <button id="toggle-ambient" class="chip" aria-pressed="false">Ambient</button>
+      </div>
+      <div id="diag" class="diag"></div>
+    </header>
+
+    <aside id="facts" class="panel" aria-label="Round facts">
+      <h2 id="facts-round">Round —</h2>
+      <div class="fact-row"><span>Total deployed</span><strong id="facts-total">—</strong></div>
+      <div class="fact-row"><span>Leader</span><strong id="facts-leader">—</strong></div>
+      <div id="facts-banner" class="banner" hidden></div>
+      <ol id="facts-tiles"></ol>
+      <p class="fineprint">Every number here is the round's own data, rendered in the DOM at native resolution — the facts are never degraded by the quality governor.</p>
+    </aside>
+
+    <section id="inspector" class="panel" aria-label="Inspector">
+      <h2>Inspector</h2>
+      <div id="inspector-body">Tap a tile or a rig to inspect it.</div>
+    </section>
+
+    <section id="transport" class="panel" hidden>
+      <label>Round <select id="tp-round"></select></label>
+      <button id="tp-play">Pause</button>
+      <input id="tp-scrub" type="range" min="0" max="1000" value="0" aria-label="Scrub replay" />
+      <span id="tp-time">0.0s / 0.0s</span>
+      <label>Speed
+        <select id="tp-speed">
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+          <option value="4">4×</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="tp-loop" /> Loop</label>
+    </section>
+
+    <aside id="console-dock" class="panel" hidden>
+      <h2>Nightshift · Shift Console</h2>
+      <p class="lock-note">INERT — simulated shifts only. Signing is gated: the owner's signing-model ruling and the cap-enforcement audit have not cleared. No wallet, no signing, no funds move from this console.</p>
+      <div class="fact-row"><span>Model</span><strong>fixture model</strong></div>
+      <div id="console-ev"></div>
+      <label>Shift window
+        <select id="cs-window" disabled><option>Next round</option><option>Next 3 rounds</option></select>
+      </label>
+      <label>Max deploy / round
+        <input id="cs-cap" disabled value="0.0500 SOL" size="10" />
+      </label>
+      <button id="cs-run" disabled>Run shift — locked</button>
+      <button id="cs-sim">Preview shift (simulated)</button>
+      <p id="cs-out" class="sim-out"></p>
+    </aside>
+
+    <div id="gl-board" hidden>
+      <p id="gl-board-note">The 3D view is unavailable (graphics context lost or unsupported) — the round's facts continue here, from the same event fold.</p>
+      <div id="gl-board-inner"></div>
+    </div>
+
     <div id="label"></div>
     <script type="module" src="/src/main.js"></script>
   </body>
