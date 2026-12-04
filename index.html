@@ -64,7 +64,7 @@
       button:disabled { opacity: 0.45; cursor: not-allowed; }
       .chip[aria-pressed="true"] { color: var(--bg); background: var(--gem); border-color: var(--gem); }
       .toggles { display: flex; gap: 6px; margin-left: auto; }
-      .diag { font: 11px var(--mono); color: var(--faint); white-space: nowrap; }
+      .diag { font: 11px var(--mono); color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 360px; }
       /* --- facts panel --------------------------------------------- */
       #facts {
         position: fixed; top: 64px; right: 10px; width: 248px; z-index: 15;
@@ -102,6 +102,7 @@
         position: fixed; left: 50%; transform: translateX(-50%); bottom: 10px; z-index: 16;
         display: flex; align-items: center; gap: 10px; padding: 9px 12px; font-size: 12px; color: var(--muted);
       }
+      #transport[hidden] { display: none; }
       #transport input[type="range"] { width: 240px; accent-color: var(--amber); }
       #transport select, #console-dock select, #console-dock input {
         background: var(--variant); color: var(--text); border: 1px solid var(--edge);

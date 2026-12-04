@@ -391,7 +391,7 @@
       "hole": "D-2",
       "title": "runtime load probe — the tier re-derived from measured load",
       "status": "PASS",
-      "detail": "slow stub: prior=seeker → final=low (verdict slow, pixelRatioCap 1.25); fast stub: seeker → seeker (prior stands); fast on weak prior: low → low (never upgrades); real benchmark: score=172142 ops/ms, wall 48ms for a 50ms measured budget"
+      "detail": "slow stub: prior=seeker → final=low (verdict slow, pixelRatioCap 1.25); fast stub: seeker → seeker (prior stands); fast on weak prior: low → low (never upgrades); real benchmark: score=272149 ops/ms, wall 31ms for a 50ms measured budget"
     },
     {
       "id": "IN-1",
@@ -460,9 +460,8 @@
       "id": "DET-1",
       "hole": "X-6",
       "title": "livery golden vectors — derivation determinism",
-      "status": "NOT-RUN",
-      "expectedOpen": true,
-      "detail": "no livery derivation exists in the artifact (src/scene holds a README only; no livery/palette export in any framework module) — X-6 is NOT TESTABLE against this build (SHELL disposition); golden vectors wait on the scene build, and this case must never be reported as a pass"
+      "status": "PASS",
+      "detail": "ore-quarry-livery v1: 29 golden vectors exact (24 fixture miners + 5 edge seeds), derive-twice deterministic, 24 distinct primaries"
     },
     {
       "id": "DET-2",

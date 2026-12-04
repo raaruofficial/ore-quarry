@@ -1073,17 +1073,79 @@ export const S2_CASES = [
   {
     id: 'DET-1', hole: 'X-6', title: 'livery golden vectors — derivation determinism',
     async run(ctx) {
-      const sceneDir = join(ctx.repoRoot, 'src', 'scene');
-      let entries = [];
-      try { entries = readFileSync(join(sceneDir, 'README.md'), 'utf8') ? ['README.md'] : []; } catch { /* absent */ }
-      const exports_ = [
-        ...Object.keys(ctx.real.governor), ...Object.keys(ctx.real.profile),
-        ...Object.keys(ctx.real.factsBoard), ...Object.keys(ctx.real.lifecycle),
-      ];
-      const liveryFn = exports_.find((k) => /livery|palette|hue/i.test(k));
+      // The scene build landed (ORE Quarry shell, 2026-12-04): the
+      // livery derivation now exists at src/scene/livery.js, pinned
+      // as LIVERY_SPEC { name: 'ore-quarry-livery', version: 1 }.
+      // Golden vectors frozen at landing: all 24 fixture miner
+      // seeds + the edge seeds. Any drift — a changed draw order, a
+      // different mix — fails here forever, per X-6: changing the
+      // algorithm is a major spec bump with a migration note, never
+      // a refactor. If the module is ever absent again, this case
+      // falls back to NOT-RUN; it must never be reported as a pass
+      // it did not earn.
+      let mod = null;
+      try {
+        mod = await import(join(ctx.repoRoot, 'src', 'scene', 'livery.js'));
+      } catch { /* absent — NOT-RUN below */ }
+      if (!mod || typeof mod.deriveLivery !== 'function' || !mod.LIVERY_SPEC) {
+        return {
+          status: 'NOT-RUN', expectedOpen: true,
+          detail: 'no livery derivation exists in the artifact (src/scene/livery.js absent or incomplete) — X-6 is NOT TESTABLE against this build (SHELL disposition); golden vectors wait on the scene build, and this case must never be reported as a pass',
+        };
+      }
+      const GOLDEN = {
+        1037134094: { primary: '#cb9829', secondary: '#341797', accent: '#bafa42', pattern: 1, trim: 2, hue: 41, scaleJitter: 0.955 },
+        260617203: { primary: '#83cd4b', secondary: '#8f1f82', accent: '#42fa6d', pattern: 3, trim: 2, hue: 94, scaleJitter: 0.9403 },
+        2063630975: { primary: '#c2325f', secondary: '#1c9153', accent: '#fa8242', pattern: 2, trim: 2, hue: 341, scaleJitter: 0.9925 },
+        616459800: { primary: '#9034d1', secondary: '#659419', accent: '#fa42cc', pattern: 1, trim: 2, hue: 275, scaleJitter: 0.938 },
+        611810189: { primary: '#d06a21', secondary: '#18119d', accent: '#ebfa42', pattern: 3, trim: 0, hue: 25, scaleJitter: 0.9618 },
+        660234629: { primary: '#3153bb', secondary: '#74901d', accent: '#8f42fa', pattern: 0, trim: 1, hue: 225, scaleJitter: 1.0693 },
+        1763108563: { primary: '#1cd0d0', secondary: '#a0650d', accent: '#427ffa', pattern: 3, trim: 1, hue: 180, scaleJitter: 0.9947 },
+        2062141081: { primary: '#30a88e', secondary: '#8e441f', accent: '#42a7fa', pattern: 5, trim: 1, hue: 167, scaleJitter: 0.9873 },
+        722685370: { primary: '#e22ae5', secondary: '#0da01e', accent: '#fa4282', pattern: 4, trim: 2, hue: 299, scaleJitter: 0.9244 },
+        665505068: { primary: '#2addc6', secondary: '#9d1128', accent: '#4298fa', pattern: 1, trim: 0, hue: 172, scaleJitter: 0.9909 },
+        1077683030: { primary: '#d43b8d', secondary: '#189395', accent: '#fa5b42', pattern: 2, trim: 1, hue: 328, scaleJitter: 1.0355 },
+        1263767488: { primary: '#9ab32a', secondary: '#7d1a94', accent: '#5efa42', pattern: 1, trim: 2, hue: 71, scaleJitter: 1.0482 },
+        505381317: { primary: '#d51a61', secondary: '#0d99a0', accent: '#fa7642', pattern: 1, trim: 2, hue: 337, scaleJitter: 0.9424 },
+        126954670: { primary: '#28e67b', secondary: '#970da0', accent: '#42e8fa', pattern: 3, trim: 2, hue: 146, scaleJitter: 0.9612 },
+        252507690: { primary: '#553cd2', secondary: '#8f941a', accent: '#db42fa', pattern: 2, trim: 2, hue: 250, scaleJitter: 0.9831 },
+        622779358: { primary: '#c2264f', secondary: '#159827', accent: '#fa8c42', pattern: 4, trim: 2, hue: 344, scaleJitter: 1.0133 },
+        1634241457: { primary: '#3ed638', secondary: '#971757', accent: '#42fab7', pattern: 5, trim: 0, hue: 118, scaleJitter: 1.0167 },
+        1324787126: { primary: '#36db44', secondary: '#9a1460', accent: '#42facc', pattern: 1, trim: 0, hue: 125, scaleJitter: 1.0299 },
+        996069620: { primary: '#ae47c8', secondary: '#258c21', accent: '#fa42a4', pattern: 5, trim: 0, hue: 288, scaleJitter: 0.9512 },
+        565639772: { primary: '#cbc81d', secondary: '#6a0f9f', accent: '#82fa42', pattern: 0, trim: 0, hue: 59, scaleJitter: 0.9671 },
+        664502886: { primary: '#e16a1b', secondary: '#0d34a0', accent: '#eefa42', pattern: 0, trim: 1, hue: 24, scaleJitter: 1.0086 },
+        1601896590: { primary: '#d31e51', secondary: '#0e9f1f', accent: '#fa8942', pattern: 5, trim: 2, hue: 343, scaleJitter: 0.9759 },
+        99060179: { primary: '#b0ca1b', secondary: '#800ea0', accent: '#64fa42', pattern: 1, trim: 1, hue: 69, scaleJitter: 0.9902 },
+        1827418491: { primary: '#1818ca', secondary: '#41a00d', accent: '#bd42fa', pattern: 5, trim: 0, hue: 240, scaleJitter: 0.9857 },
+        0: { primary: '#3d34b6', secondary: '#678e20', accent: '#c942fa', pattern: 4, trim: 1, hue: 244, scaleJitter: 1.0641 },
+        1: { primary: '#a4c844', secondary: '#60218d', accent: '#4efa42', pattern: 2, trim: 0, hue: 76, scaleJitter: 1.0175 },
+        2: { primary: '#9020da', secondary: '#339e0f', accent: '#fa42c9', pattern: 3, trim: 0, hue: 276, scaleJitter: 1.0229 },
+        2147483647: { primary: '#c51aae', secondary: '#0da059', accent: '#fa4267', pattern: 1, trim: 2, hue: 308, scaleJitter: 0.9887 },
+        4294967295: { primary: '#adc920', secondary: '#11119d', accent: '#61fa42', pattern: 5, trim: 1, hue: 70, scaleJitter: 0.9278 },
+      };
+      const problems = [];
+      if (mod.LIVERY_SPEC.name !== 'ore-quarry-livery' || mod.LIVERY_SPEC.version !== 1) {
+        problems.push('LIVERY_SPEC drifted: ' + JSON.stringify(mod.LIVERY_SPEC));
+      }
+      const primaries = new Set();
+      for (const [seedText, want] of Object.entries(GOLDEN)) {
+        const seed = Number(seedText);
+        const got = mod.deriveLivery(seed);
+        const again = mod.deriveLivery(seed);
+        if (!deepEqual(got, again)) problems.push('seed ' + seed + ': derive-twice mismatch');
+        for (const k of Object.keys(want)) {
+          if (got[k] !== want[k]) problems.push('seed ' + seed + ': ' + k + ' = ' + got[k] + ', golden ' + want[k]);
+        }
+        if (seed > 2 && seed !== 2147483647 && seed !== 4294967295) primaries.add(got.primary);
+      }
+      if (primaries.size !== 24) problems.push('fixture miners yield ' + primaries.size + ' distinct primaries, bar 24');
+      const ok = problems.length === 0;
       return {
-        status: 'NOT-RUN', expectedOpen: true,
-        detail: `no livery derivation exists in the artifact (src/scene holds ${entries.length ? 'a README only' : 'nothing'}; no livery/palette export in any framework module${liveryFn ? ' — found ' + liveryFn : ''}) — X-6 is NOT TESTABLE against this build (SHELL disposition); golden vectors wait on the scene build, and this case must never be reported as a pass`,
+        status: ok ? 'PASS' : 'FAIL',
+        detail: ok
+          ? 'ore-quarry-livery v1: 29 golden vectors exact (24 fixture miners + 5 edge seeds), derive-twice deterministic, 24 distinct primaries'
+          : 'livery drift: ' + problems.slice(0, 6).join('; '),
       };
     },
   },

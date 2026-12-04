@@ -168,7 +168,10 @@ void main() {
   vFade = clamp(vel.w * 0.8, 0.0, 1.0);
   vec4 mv = modelViewMatrix * vec4(pos.xyz, 1.0);
   float size = vCls == 0.0 ? 1.6 : vCls == 1.0 ? 2.6 : 3.6;
-  gl_PointSize = size * uPixelRatio * (140.0 / max(1.0, -mv.z)) * (0.75 + min(speed * 0.12, 0.6));
+  // ~2-5 px at pit distance: the scale constant is the lesson of
+  // the first GPU-path capture (140 made every point a 20-40 px
+  // sun and the additive field white-out the board).
+  gl_PointSize = size * uPixelRatio * (26.0 / max(1.0, -mv.z)) * (0.75 + min(speed * 0.12, 0.6));
   gl_Position = projectionMatrix * mv;
 }
 `;
@@ -183,8 +186,8 @@ void main() {
   vec3 col = vCls == 0.0 ? vec3(0.55, 0.48, 0.38)
            : vCls == 1.0 ? vec3(1.0, 0.62, 0.16)
            : vec3(1.0, 0.78, 0.34);
-  float alpha = a * (vCls == 0.0 ? 0.16 : 0.75) * (0.35 + 0.65 * vFade);
-  gl_FragColor = vec4(col * (vCls == 0.0 ? 1.0 : 1.9), alpha);
+  float alpha = a * (vCls == 0.0 ? 0.16 : 0.5) * (0.35 + 0.65 * vFade);
+  gl_FragColor = vec4(col * (vCls == 0.0 ? 1.0 : 1.4), alpha);
 }
 `;
 

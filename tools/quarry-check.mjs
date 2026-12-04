@@ -137,19 +137,22 @@ for (let r = 0; r < ROUND_FILES.length; r++) {
 
 // --- 5. Framework fold agreement (when the platform tree is present) --------------
 try {
-  const { createBoardFold } = await import('../src/platform/board.js');
-  const { createStreamBarrier } = await import('../src/platform/stream.js');
+  const { createBoardFold } = await import('../src/platform/facts-board.js');
+  const { createStreamBarrier } = await import('../src/platform/stream-barrier.js');
   for (const events of ROUND_FILES) {
     const fold = createBoardFold();
-    const barrier = createStreamBarrier({ settleKinds: ['segment_settle', 'highlight'] });
+    const barrier = createStreamBarrier({
+      settleKinds: ['segment_settle', 'highlight'],
+      onEvent: (boardEvent) => fold.apply(boardEvent),
+    });
     const pit = createPit({});
     for (const e of events) {
       const boardEvent = toBoardEvent(e);
       if (!boardEvent) continue;
-      for (const out of barrier.push(boardEvent)) fold.apply(out);
+      barrier.ingest(boardEvent);
       pit.applyBoard(boardEvent, { animate: false, miners: e.kind === 'round_open' ? e.miners : null });
     }
-    for (const out of barrier.flush()) fold.apply(out);
+    barrier.flushAll();
     const fs = fold.state;
     let agree = Number(fs.total) === pit.state.tiles.reduce((s, t) => s + t.amount, 0);
     for (let i = 0; i < 25 && agree; i++) {
