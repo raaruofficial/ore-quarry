@@ -1,0 +1,803 @@
+[
+  {
+    "v": 1,
+    "kind": "round_open",
+    "round": 700002,
+    "t": 1733000120000,
+    "seq": 0,
+    "board": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24
+    ],
+    "opens_at": 1733000120000,
+    "miners": [
+      {
+        "id": "m-0001",
+        "handle": "metronome",
+        "livery_seed": 1037134094,
+        "lifetime_deployed_lamports": 5755000000,
+        "lifetime_rewards_ore_atomic": 766000000000,
+        "global_rank": 1
+      },
+      {
+        "id": "m-0002",
+        "handle": "deep-vein",
+        "livery_seed": 260617203,
+        "lifetime_deployed_lamports": 4019000000,
+        "lifetime_rewards_ore_atomic": 1178000000000,
+        "global_rank": 2
+      },
+      {
+        "id": "m-0003",
+        "handle": "cartographer",
+        "livery_seed": 2063630975,
+        "lifetime_deployed_lamports": 1205000000,
+        "lifetime_rewards_ore_atomic": 1134000000000,
+        "global_rank": 3
+      },
+      {
+        "id": "m-0004",
+        "handle": "night-owl",
+        "livery_seed": 616459800,
+        "lifetime_deployed_lamports": 3961000000,
+        "lifetime_rewards_ore_atomic": 391000000000,
+        "global_rank": 4
+      },
+      {
+        "id": "m-0005",
+        "handle": "pickaxe-poet",
+        "livery_seed": 611810189,
+        "lifetime_deployed_lamports": 3655000000,
+        "lifetime_rewards_ore_atomic": 1896000000000,
+        "global_rank": 5
+      },
+      {
+        "id": "m-0006",
+        "handle": "slag-heap",
+        "livery_seed": 660234629,
+        "lifetime_deployed_lamports": 4487000000,
+        "lifetime_rewards_ore_atomic": 29000000000,
+        "global_rank": 6
+      },
+      {
+        "id": "m-0007",
+        "handle": "motherlode-mary",
+        "livery_seed": 1763108563,
+        "lifetime_deployed_lamports": 6119000000,
+        "lifetime_rewards_ore_atomic": 2069000000000,
+        "global_rank": 7
+      },
+      {
+        "id": "m-0008",
+        "handle": "quiet-whale",
+        "livery_seed": 2062141081,
+        "lifetime_deployed_lamports": 5013000000,
+        "lifetime_rewards_ore_atomic": 1362000000000,
+        "global_rank": 8
+      },
+      {
+        "id": "m-0009",
+        "handle": "tile-twenty-five",
+        "livery_seed": 722685370,
+        "lifetime_deployed_lamports": 4069000000,
+        "lifetime_rewards_ore_atomic": 2111000000000,
+        "global_rank": 9
+      },
+      {
+        "id": "m-0010",
+        "handle": "dust-devil",
+        "livery_seed": 665505068,
+        "lifetime_deployed_lamports": 2801000000,
+        "lifetime_rewards_ore_atomic": 326000000000,
+        "global_rank": 10
+      },
+      {
+        "id": "m-0011",
+        "handle": "core-sample",
+        "livery_seed": 1077683030,
+        "lifetime_deployed_lamports": 6736000000,
+        "lifetime_rewards_ore_atomic": 1003000000000,
+        "global_rank": 11
+      },
+      {
+        "id": "m-0012",
+        "handle": "lamp-light",
+        "livery_seed": 1263767488,
+        "lifetime_deployed_lamports": 7221000000,
+        "lifetime_rewards_ore_atomic": 1847000000000,
+        "global_rank": 12
+      },
+      {
+        "id": "m-0013",
+        "handle": "shaft-singer",
+        "livery_seed": 505381317,
+        "lifetime_deployed_lamports": 7143000000,
+        "lifetime_rewards_ore_atomic": 1959000000000,
+        "global_rank": 13
+      },
+      {
+        "id": "m-0014",
+        "handle": "ore-else",
+        "livery_seed": 126954670,
+        "lifetime_deployed_lamports": 7394000000,
+        "lifetime_rewards_ore_atomic": 618000000000,
+        "global_rank": 14
+      },
+      {
+        "id": "m-0015",
+        "handle": "gilded-rat",
+        "livery_seed": 252507690,
+        "lifetime_deployed_lamports": 7710000000,
+        "lifetime_rewards_ore_atomic": 1154000000000,
+        "global_rank": 15
+      },
+      {
+        "id": "m-0016",
+        "handle": "seam-walker",
+        "livery_seed": 622779358,
+        "lifetime_deployed_lamports": 7054000000,
+        "lifetime_rewards_ore_atomic": 924000000000,
+        "global_rank": 16
+      },
+      {
+        "id": "m-0017",
+        "handle": "cinder-king",
+        "livery_seed": 1634241457,
+        "lifetime_deployed_lamports": 7655000000,
+        "lifetime_rewards_ore_atomic": 710000000000,
+        "global_rank": 17
+      },
+      {
+        "id": "m-0018",
+        "handle": "pebble-pusher",
+        "livery_seed": 1324787126,
+        "lifetime_deployed_lamports": 6341000000,
+        "lifetime_rewards_ore_atomic": 463000000000,
+        "global_rank": 18
+      },
+      {
+        "id": "m-0019",
+        "handle": "vein-reader",
+        "livery_seed": 996069620,
+        "lifetime_deployed_lamports": 7555000000,
+        "lifetime_rewards_ore_atomic": 1675000000000,
+        "global_rank": 19
+      },
+      {
+        "id": "m-0020",
+        "handle": "hammer-down",
+        "livery_seed": 565639772,
+        "lifetime_deployed_lamports": 1324000000,
+        "lifetime_rewards_ore_atomic": 1685000000000,
+        "global_rank": 20
+      },
+      {
+        "id": "m-0021",
+        "handle": "low-light",
+        "livery_seed": 664502886,
+        "lifetime_deployed_lamports": 7732000000,
+        "lifetime_rewards_ore_atomic": 1750000000000,
+        "global_rank": 21
+      },
+      {
+        "id": "m-0022",
+        "handle": "strike-slip",
+        "livery_seed": 1601896590,
+        "lifetime_deployed_lamports": 281000000,
+        "lifetime_rewards_ore_atomic": 1482000000000,
+        "global_rank": 22
+      },
+      {
+        "id": "m-0023",
+        "handle": "gravel-voice",
+        "livery_seed": 99060179,
+        "lifetime_deployed_lamports": 6506000000,
+        "lifetime_rewards_ore_atomic": 1472000000000,
+        "global_rank": 23
+      },
+      {
+        "id": "m-0024",
+        "handle": "the-surveyor",
+        "livery_seed": 1827418491,
+        "lifetime_deployed_lamports": 2337000000,
+        "lifetime_rewards_ore_atomic": 200000000000,
+        "global_rank": 24
+      }
+    ]
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000120500,
+    "seq": 1,
+    "miner": "m-0015",
+    "tile": 15,
+    "amount_lamports": 100000,
+    "miner_round_total_lamports": 100000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000121200,
+    "seq": 2,
+    "miner": "m-0022",
+    "tile": 4,
+    "amount_lamports": 3900000,
+    "miner_round_total_lamports": 3900000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000121900,
+    "seq": 3,
+    "miner": "m-0010",
+    "tile": 11,
+    "amount_lamports": 9000000,
+    "miner_round_total_lamports": 9000000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000122600,
+    "seq": 4,
+    "miner": "m-0013",
+    "tile": 0,
+    "amount_lamports": 7600000,
+    "miner_round_total_lamports": 7600000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000123300,
+    "seq": 5,
+    "miner": "m-0011",
+    "tile": 0,
+    "amount_lamports": 3600000,
+    "miner_round_total_lamports": 3600000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000124000,
+    "seq": 6,
+    "miner": "m-0003",
+    "tile": 3,
+    "amount_lamports": 4900000,
+    "miner_round_total_lamports": 4900000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000124700,
+    "seq": 7,
+    "miner": "m-0007",
+    "tile": 15,
+    "amount_lamports": 3400000,
+    "miner_round_total_lamports": 3400000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000125400,
+    "seq": 8,
+    "miner": "m-0022",
+    "tile": 22,
+    "amount_lamports": 9000000,
+    "miner_round_total_lamports": 12900000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000126100,
+    "seq": 9,
+    "miner": "m-0009",
+    "tile": 9,
+    "amount_lamports": 900000,
+    "miner_round_total_lamports": 900000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000126800,
+    "seq": 10,
+    "miner": "m-0023",
+    "tile": 13,
+    "amount_lamports": 5000000,
+    "miner_round_total_lamports": 5000000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000127500,
+    "seq": 11,
+    "miner": "m-0002",
+    "tile": 6,
+    "amount_lamports": 8100000,
+    "miner_round_total_lamports": 8100000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000128200,
+    "seq": 12,
+    "miner": "m-0014",
+    "tile": 12,
+    "amount_lamports": 7500000,
+    "miner_round_total_lamports": 7500000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000128900,
+    "seq": 13,
+    "miner": "m-0003",
+    "tile": 11,
+    "amount_lamports": 700000,
+    "miner_round_total_lamports": 5600000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000129600,
+    "seq": 14,
+    "miner": "m-0016",
+    "tile": 9,
+    "amount_lamports": 1400000,
+    "miner_round_total_lamports": 1400000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000130300,
+    "seq": 15,
+    "miner": "m-0003",
+    "tile": 1,
+    "amount_lamports": 400000,
+    "miner_round_total_lamports": 6000000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000131000,
+    "seq": 16,
+    "miner": "m-0011",
+    "tile": 18,
+    "amount_lamports": 7400000,
+    "miner_round_total_lamports": 11000000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000131700,
+    "seq": 17,
+    "miner": "m-0019",
+    "tile": 20,
+    "amount_lamports": 3800000,
+    "miner_round_total_lamports": 3800000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000132400,
+    "seq": 18,
+    "miner": "m-0001",
+    "tile": 22,
+    "amount_lamports": 500000,
+    "miner_round_total_lamports": 500000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000133100,
+    "seq": 19,
+    "miner": "m-0005",
+    "tile": 15,
+    "amount_lamports": 4600000,
+    "miner_round_total_lamports": 4600000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000133800,
+    "seq": 20,
+    "miner": "m-0023",
+    "tile": 16,
+    "amount_lamports": 8600000,
+    "miner_round_total_lamports": 13600000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000134500,
+    "seq": 21,
+    "miner": "m-0001",
+    "tile": 13,
+    "amount_lamports": 4400000,
+    "miner_round_total_lamports": 4900000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000135200,
+    "seq": 22,
+    "miner": "m-0005",
+    "tile": 9,
+    "amount_lamports": 4000000,
+    "miner_round_total_lamports": 8600000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000135900,
+    "seq": 23,
+    "miner": "m-0010",
+    "tile": 15,
+    "amount_lamports": 6300000,
+    "miner_round_total_lamports": 15300000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000136600,
+    "seq": 24,
+    "miner": "m-0005",
+    "tile": 3,
+    "amount_lamports": 2900000,
+    "miner_round_total_lamports": 11500000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000137300,
+    "seq": 25,
+    "miner": "m-0005",
+    "tile": 16,
+    "amount_lamports": 6300000,
+    "miner_round_total_lamports": 17800000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000138000,
+    "seq": 26,
+    "miner": "m-0008",
+    "tile": 7,
+    "amount_lamports": 8100000,
+    "miner_round_total_lamports": 8100000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000138700,
+    "seq": 27,
+    "miner": "m-0014",
+    "tile": 20,
+    "amount_lamports": 6700000,
+    "miner_round_total_lamports": 14200000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000139400,
+    "seq": 28,
+    "miner": "m-0012",
+    "tile": 24,
+    "amount_lamports": 3100000,
+    "miner_round_total_lamports": 3100000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000140100,
+    "seq": 29,
+    "miner": "m-0010",
+    "tile": 14,
+    "amount_lamports": 100000,
+    "miner_round_total_lamports": 15400000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000140800,
+    "seq": 30,
+    "miner": "m-0008",
+    "tile": 11,
+    "amount_lamports": 6000000,
+    "miner_round_total_lamports": 14100000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000141500,
+    "seq": 31,
+    "miner": "m-0002",
+    "tile": 21,
+    "amount_lamports": 6200000,
+    "miner_round_total_lamports": 14300000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000142200,
+    "seq": 32,
+    "miner": "m-0002",
+    "tile": 7,
+    "amount_lamports": 7500000,
+    "miner_round_total_lamports": 21800000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000142900,
+    "seq": 33,
+    "miner": "m-0009",
+    "tile": 2,
+    "amount_lamports": 700000,
+    "miner_round_total_lamports": 1600000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000143600,
+    "seq": 34,
+    "miner": "m-0015",
+    "tile": 5,
+    "amount_lamports": 1600000,
+    "miner_round_total_lamports": 1700000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000144300,
+    "seq": 35,
+    "miner": "m-0011",
+    "tile": 7,
+    "amount_lamports": 1900000,
+    "miner_round_total_lamports": 12900000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000145000,
+    "seq": 36,
+    "miner": "m-0001",
+    "tile": 11,
+    "amount_lamports": 2700000,
+    "miner_round_total_lamports": 7600000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000145700,
+    "seq": 37,
+    "miner": "m-0008",
+    "tile": 22,
+    "amount_lamports": 8000000,
+    "miner_round_total_lamports": 22100000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000146400,
+    "seq": 38,
+    "miner": "m-0023",
+    "tile": 21,
+    "amount_lamports": 1100000,
+    "miner_round_total_lamports": 14700000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000147100,
+    "seq": 39,
+    "miner": "m-0017",
+    "tile": 17,
+    "amount_lamports": 1400000,
+    "miner_round_total_lamports": 1400000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000147800,
+    "seq": 40,
+    "miner": "m-0023",
+    "tile": 15,
+    "amount_lamports": 8400000,
+    "miner_round_total_lamports": 23100000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000148500,
+    "seq": 41,
+    "miner": "m-0010",
+    "tile": 3,
+    "amount_lamports": 1700000,
+    "miner_round_total_lamports": 17100000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000149200,
+    "seq": 42,
+    "miner": "m-0021",
+    "tile": 1,
+    "amount_lamports": 1800000,
+    "miner_round_total_lamports": 1800000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000149900,
+    "seq": 43,
+    "miner": "m-0007",
+    "tile": 21,
+    "amount_lamports": 8400000,
+    "miner_round_total_lamports": 11800000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000150600,
+    "seq": 44,
+    "miner": "m-0012",
+    "tile": 10,
+    "amount_lamports": 1600000,
+    "miner_round_total_lamports": 4700000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000151300,
+    "seq": 45,
+    "miner": "m-0006",
+    "tile": 24,
+    "amount_lamports": 7700000,
+    "miner_round_total_lamports": 7700000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000152000,
+    "seq": 46,
+    "miner": "m-0002",
+    "tile": 13,
+    "amount_lamports": 7700000,
+    "miner_round_total_lamports": 29500000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000152700,
+    "seq": 47,
+    "miner": "m-0013",
+    "tile": 19,
+    "amount_lamports": 500000,
+    "miner_round_total_lamports": 8100000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000153400,
+    "seq": 48,
+    "miner": "m-0013",
+    "tile": 9,
+    "amount_lamports": 400000,
+    "miner_round_total_lamports": 8500000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000154100,
+    "seq": 49,
+    "miner": "m-0004",
+    "tile": 18,
+    "amount_lamports": 6800000,
+    "miner_round_total_lamports": 6800000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000154800,
+    "seq": 50,
+    "miner": "m-0002",
+    "tile": 20,
+    "amount_lamports": 3100000,
+    "miner_round_total_lamports": 32600000
+  },
+  {
+    "v": 1,
+    "kind": "deploy",
+    "round": 700002,
+    "t": 1733000155500,
+    "seq": 51,
+    "miner": "m-0006",
+    "tile": 19,
+    "amount_lamports": 2300000,
+    "miner_round_total_lamports": 10000000
+  },
+  {
+    "v": 1,
+    "kind": "round_close",
+    "round": 700002,
+    "t": 1733000157200,
+    "seq": 52,
+    "winning_tile": 15,
+    "total_deployed_lamports": 219800000,
+    "winner_count": 5,
+    "winning_tile_lamports": 22800000
+  }
+]

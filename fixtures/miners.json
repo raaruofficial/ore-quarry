@@ -1,0 +1,194 @@
+[
+  {
+    "id": "m-0001",
+    "handle": "metronome",
+    "livery_seed": 1037134094,
+    "lifetime_deployed_lamports": 5755000000,
+    "lifetime_rewards_ore_atomic": 766000000000,
+    "global_rank": 1
+  },
+  {
+    "id": "m-0002",
+    "handle": "deep-vein",
+    "livery_seed": 260617203,
+    "lifetime_deployed_lamports": 4019000000,
+    "lifetime_rewards_ore_atomic": 1178000000000,
+    "global_rank": 2
+  },
+  {
+    "id": "m-0003",
+    "handle": "cartographer",
+    "livery_seed": 2063630975,
+    "lifetime_deployed_lamports": 1205000000,
+    "lifetime_rewards_ore_atomic": 1134000000000,
+    "global_rank": 3
+  },
+  {
+    "id": "m-0004",
+    "handle": "night-owl",
+    "livery_seed": 616459800,
+    "lifetime_deployed_lamports": 3961000000,
+    "lifetime_rewards_ore_atomic": 391000000000,
+    "global_rank": 4
+  },
+  {
+    "id": "m-0005",
+    "handle": "pickaxe-poet",
+    "livery_seed": 611810189,
+    "lifetime_deployed_lamports": 3655000000,
+    "lifetime_rewards_ore_atomic": 1896000000000,
+    "global_rank": 5
+  },
+  {
+    "id": "m-0006",
+    "handle": "slag-heap",
+    "livery_seed": 660234629,
+    "lifetime_deployed_lamports": 4487000000,
+    "lifetime_rewards_ore_atomic": 29000000000,
+    "global_rank": 6
+  },
+  {
+    "id": "m-0007",
+    "handle": "motherlode-mary",
+    "livery_seed": 1763108563,
+    "lifetime_deployed_lamports": 6119000000,
+    "lifetime_rewards_ore_atomic": 2069000000000,
+    "global_rank": 7
+  },
+  {
+    "id": "m-0008",
+    "handle": "quiet-whale",
+    "livery_seed": 2062141081,
+    "lifetime_deployed_lamports": 5013000000,
+    "lifetime_rewards_ore_atomic": 1362000000000,
+    "global_rank": 8
+  },
+  {
+    "id": "m-0009",
+    "handle": "tile-twenty-five",
+    "livery_seed": 722685370,
+    "lifetime_deployed_lamports": 4069000000,
+    "lifetime_rewards_ore_atomic": 2111000000000,
+    "global_rank": 9
+  },
+  {
+    "id": "m-0010",
+    "handle": "dust-devil",
+    "livery_seed": 665505068,
+    "lifetime_deployed_lamports": 2801000000,
+    "lifetime_rewards_ore_atomic": 326000000000,
+    "global_rank": 10
+  },
+  {
+    "id": "m-0011",
+    "handle": "core-sample",
+    "livery_seed": 1077683030,
+    "lifetime_deployed_lamports": 6736000000,
+    "lifetime_rewards_ore_atomic": 1003000000000,
+    "global_rank": 11
+  },
+  {
+    "id": "m-0012",
+    "handle": "lamp-light",
+    "livery_seed": 1263767488,
+    "lifetime_deployed_lamports": 7221000000,
+    "lifetime_rewards_ore_atomic": 1847000000000,
+    "global_rank": 12
+  },
+  {
+    "id": "m-0013",
+    "handle": "shaft-singer",
+    "livery_seed": 505381317,
+    "lifetime_deployed_lamports": 7143000000,
+    "lifetime_rewards_ore_atomic": 1959000000000,
+    "global_rank": 13
+  },
+  {
+    "id": "m-0014",
+    "handle": "ore-else",
+    "livery_seed": 126954670,
+    "lifetime_deployed_lamports": 7394000000,
+    "lifetime_rewards_ore_atomic": 618000000000,
+    "global_rank": 14
+  },
+  {
+    "id": "m-0015",
+    "handle": "gilded-rat",
+    "livery_seed": 252507690,
+    "lifetime_deployed_lamports": 7710000000,
+    "lifetime_rewards_ore_atomic": 1154000000000,
+    "global_rank": 15
+  },
+  {
+    "id": "m-0016",
+    "handle": "seam-walker",
+    "livery_seed": 622779358,
+    "lifetime_deployed_lamports": 7054000000,
+    "lifetime_rewards_ore_atomic": 924000000000,
+    "global_rank": 16
+  },
+  {
+    "id": "m-0017",
+    "handle": "cinder-king",
+    "livery_seed": 1634241457,
+    "lifetime_deployed_lamports": 7655000000,
+    "lifetime_rewards_ore_atomic": 710000000000,
+    "global_rank": 17
+  },
+  {
+    "id": "m-0018",
+    "handle": "pebble-pusher",
+    "livery_seed": 1324787126,
+    "lifetime_deployed_lamports": 6341000000,
+    "lifetime_rewards_ore_atomic": 463000000000,
+    "global_rank": 18
+  },
+  {
+    "id": "m-0019",
+    "handle": "vein-reader",
+    "livery_seed": 996069620,
+    "lifetime_deployed_lamports": 7555000000,
+    "lifetime_rewards_ore_atomic": 1675000000000,
+    "global_rank": 19
+  },
+  {
+    "id": "m-0020",
+    "handle": "hammer-down",
+    "livery_seed": 565639772,
+    "lifetime_deployed_lamports": 1324000000,
+    "lifetime_rewards_ore_atomic": 1685000000000,
+    "global_rank": 20
+  },
+  {
+    "id": "m-0021",
+    "handle": "low-light",
+    "livery_seed": 664502886,
+    "lifetime_deployed_lamports": 7732000000,
+    "lifetime_rewards_ore_atomic": 1750000000000,
+    "global_rank": 21
+  },
+  {
+    "id": "m-0022",
+    "handle": "strike-slip",
+    "livery_seed": 1601896590,
+    "lifetime_deployed_lamports": 281000000,
+    "lifetime_rewards_ore_atomic": 1482000000000,
+    "global_rank": 22
+  },
+  {
+    "id": "m-0023",
+    "handle": "gravel-voice",
+    "livery_seed": 99060179,
+    "lifetime_deployed_lamports": 6506000000,
+    "lifetime_rewards_ore_atomic": 1472000000000,
+    "global_rank": 23
+  },
+  {
+    "id": "m-0024",
+    "handle": "the-surveyor",
+    "livery_seed": 1827418491,
+    "lifetime_deployed_lamports": 2337000000,
+    "lifetime_rewards_ore_atomic": 200000000000,
+    "global_rank": 24
+  }
+]

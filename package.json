@@ -1,0 +1,1 @@
+{"dependencies":{"three":"0.187.0"},"description":"ORE Quarry — a living 3D visual of ORE rounds (TxStreet for ORE): the 5x5 board as a glowing quarry, miners as rigs, settlement as eruption.","devDependencies":{"vite":"8.4.1"},"name":"ore-quarry","private":true,"scripts":{"build":"vite build","dev":"vite","preview":"vite preview"},"type":"module","version":"0.0.1"}
